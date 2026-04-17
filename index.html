@@ -132,88 +132,140 @@ function sndAchieve(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.12
 let seed=42;function rng(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 
 // Camera (top-down)
-let camX=0,camY=0,camZoom=2.2,targetZoom=2.2;
+let camX=0,camY=0,camZoom=1.4,targetZoom=1.4;
 let dragging=false,dragSX=0,dragSY=0,dragCX=0,dragCY=0;
 
 // World-space to screen
 function w2s(wx,wy){return{x:wx*camZoom+W/2+camX,y:wy*camZoom+H/2+camY}}
 
 // ── Town layout ──
-// Buildings arranged around a central square
+// Big circular village around central square. Fountain at (0,0).
+// Ring of CV buildings at ~radius 140, well spaced
 const stops=[
-    // ── Town square ──
-    {id:'profiel',icon:'👤',label:'Profiel',wx:0,wy:-30,w:38,h:32,roof:'#8b5e3c',walls:'#d4b483',roofType:'gable',
-     content:`<div class="modal-icon">👤</div><h2>Profiel</h2><div class="photo-container"><img src="1684406025859.jpg" alt="Arne Focke"></div><p>Gedreven fullstack developer met 3 jaar professionele ervaring — van functionele analyse tot implementatie op locatie bij klanten. Gespecialiseerd in C#/.NET en moderne frontend frameworks.</p><div class="modal-divider"></div><p>7 jaar retail- en salesmanagement voor sterke communicatie en resultaatgerichte aanpak.</p>`},
-    // ── Left side of main street ──
-    {id:'school',icon:'🏫',label:'H.M. College',year:'2005–2011',wx:-75,wy:-80,w:42,h:34,roof:'#7a3b3b',walls:'#c9a87c',roofType:'gable',
+    // 12 o'clock — Town hall / Profiel
+    {id:'profiel',icon:'👤',label:'Profiel',wx:3,wy:-135,w:38,h:32,roof:'#8b5e3c',walls:'#d4b483',roofType:'gable',
+     content:`<div class="modal-icon">👤</div><h2>Profiel</h2><div class="photo-container"><img src="1684406025859.jpg" alt="Arne Focke"></div><p>Gedreven fullstack developer met 3 jaar professionele ervaring in het volledige softwareontwikkeltraject — van functionele analyse tot implementatie op locatie bij klanten. Gespecialiseerd in C#/.NET en moderne frontend frameworks (Angular, React, TypeScript).</p><div class="modal-divider"></div><p>Sterk in het vertalen van complexe businessvereisten naar schaalbare, onderhoudbare oplossingen. Ervaring met OT-protocollen en wiskundig onderbouwde systemen.</p><p>Daarnaast een achtergrond van 7 jaar in retail- en salesmanagement, wat zorgt voor sterke communicatieve vaardigheden, klantgerichtheid en een resultaatgerichte aanpak.</p><p>Continu op zoek naar nieuwe technologieën en best practices om de kwaliteit van software te verhogen.</p>`},
+    // ~1:30 — School
+    {id:'school',icon:'🏫',label:'H.M. College',year:'2005–2011',wx:100,wy:-112,w:42,h:34,roof:'#7a3b3b',walls:'#c9a87c',roofType:'gable',
      content:`<div class="modal-icon">🏫</div><h2>H.M. College</h2><div class="jaar">2005 — 2011</div><p>ASO Economie Moderne Talen. Brede opleiding met focus op economie en moderne talen.</p>`},
-    {id:'syntra',icon:'💻',label:'Syntra',year:'2016',wx:-72,wy:10,w:28,h:24,roof:'#8a6b2a',walls:'#c9a87c',roofType:'gable',
+    // ~3 o'clock — MediaCenter
+    {id:'media',icon:'📱',label:'MediaCenter',year:'2014–2017',wx:145,wy:-18,w:34,h:28,roof:'#6b4c8a',walls:'#d4b483',roofType:'gable',
+     content:`<div class="modal-icon">📱</div><h2>MediaCenter</h2><h3>Shop Manager — Zelfstandige Proximus verdeler</h3><div class="jaar">2014 — 2017</div><ul><li>Aansturen en coachen van een verkoopteam</li><li>Verantwoordelijk voor dagelijkse winkeloperaties en voorraadbeheer</li><li>Klantadvies over telecom- en technologieoplossingen</li><li>Behalen van verkoopdoelstellingen en KPI's</li></ul>`},
+    // ~4:30 — Syntra
+    {id:'syntra',icon:'💻',label:'Syntra',year:'2016',wx:108,wy:92,w:28,h:24,roof:'#8a6b2a',walls:'#c9a87c',roofType:'gable',
      content:`<div class="modal-icon">💻</div><h2>Syntra Asse</h2><div class="jaar">2016</div><p>Opleiding Webmaster. Eerste stappen in webdevelopment: HTML, CSS en de fundamenten.</p>`},
-    {id:'vetho',icon:'🔧',label:'Vethotools',year:'2019–2021',wx:-68,wy:75,w:32,h:28,roof:'#6d5a3a',walls:'#c4a870',roofType:'gable',
-     content:`<div class="modal-icon">🔧</div><h2>Vethotools</h2><h3>Regionaal Manager</h3><div class="jaar">2019 — 2021</div><ul><li>Italiaans merk in België</li><li>Prospectie & klantbezoeken</li><li>Technische demo's</li><li>Verkoopcontracten</li></ul>`},
-    // ── Right side of main street ──
-    {id:'media',icon:'📱',label:'MediaCenter',year:'2014–2017',wx:75,wy:-72,w:34,h:28,roof:'#6b4c8a',walls:'#d4b483',roofType:'gable',
-     content:`<div class="modal-icon">📱</div><h2>MediaCenter</h2><h3>Shop Manager — Proximus</h3><div class="jaar">2014 — 2017</div><ul><li>Aansturen verkoopteam</li><li>Dagelijkse winkeloperaties</li><li>Klantadvies telecom</li><li>Verkoopdoelstellingen & KPI's</li></ul>`},
-    {id:'mac',icon:'🍎',label:'Macsimum',year:'2017–2019',wx:72,wy:18,w:30,h:26,roof:'#5a5a6a',walls:'#d0c4ae',roofType:'gable',
-     content:`<div class="modal-icon">🍎</div><h2>Macsimum</h2><h3>Shop Manager — Apple</h3><div class="jaar">2017 — 2019</div><ul><li>Premium retailomgeving</li><li>Technisch advies Apple</li><li>Personeelsplanning</li><li>After-sales service</li></ul>`},
-    {id:'hogent',icon:'🎓',label:'HoGent',year:'2021–2023',wx:70,wy:80,w:40,h:32,roof:'#2a5a8a',walls:'#c9b8a0',roofType:'gable',
-     content:`<div class="modal-icon">🎓</div><h2>HoGent</h2><h3>Graduaat Programmeren</h3><div class="jaar">2021 — 2023</div><p>C#, databases, web development, software architectuur en agile.</p>`},
-    // ── South — biggest building, current job ──
-    {id:'kresoft',icon:'🏢',label:'Kresoft',year:'2023–2026',wx:0,wy:125,w:46,h:36,roof:'#2a6a3a',walls:'#d4b483',roofType:'gable',
-     content:`<div class="modal-icon">🏢</div><h2>Kresoft Systems</h2><h3>i-Theses Group</h3><div class="jaar">2023 — 2026</div><p>Fullstack Developer</p><ul><li>Functionele & technische analyse</li><li>Fullstack ontwikkeling</li><li>Database & API-integraties</li><li>Implementatie op werksites</li><li>Agile/Scrum</li></ul>`},
-    // ── Outskirts ──
-    {id:'skills',icon:'⚡',label:'Skills',wx:-135,wy:-45,w:20,h:20,roof:'#6d5a3a',walls:'#b8a070',roofType:'windmill',
-     content:`<div class="modal-icon">⚡</div><h2>Skills</h2><div><span class="skill-tag">C#</span><span class="skill-tag">ASP.NET</span><span class="skill-tag">LINQ</span><span class="skill-tag">Angular</span><span class="skill-tag">React</span><span class="skill-tag">TypeScript</span><span class="skill-tag">Next.js</span><span class="skill-tag">MSSQL</span><span class="skill-tag">Dapper</span><span class="skill-tag">MediatR</span><span class="skill-tag">CQRS</span><span class="skill-tag">SOLID</span><span class="skill-tag">xUnit</span><span class="skill-tag">Jest</span><span class="skill-tag">REST</span><span class="skill-tag">gRPC</span><span class="skill-tag">Git</span><span class="skill-tag">Azure</span><span class="skill-tag">Scrum</span></div>`},
-    {id:'contact',icon:'📬',label:'Contact',wx:125,wy:-20,w:26,h:22,roof:'#8a3a3a',walls:'#c9a87c',roofType:'gable',
+    // ~6 o'clock — Kresoft (biggest, current job, south)
+    {id:'kresoft',icon:'🏢',label:'Kresoft',year:'2023–2026',wx:-5,wy:142,w:46,h:36,roof:'#2a6a3a',walls:'#d4b483',roofType:'gable',
+     content:`<div class="modal-icon">🏢</div><h2>Kresoft Systems</h2><h3>i-Theses Group — Software Developer Fullstack</h3><div class="jaar">2023 — 2026</div><p>Verantwoordelijk voor het volledige ontwikkeltraject van analyse tot en met implementatie op locatie.</p><ul><li>Functionele en technische analyse van klantbehoeften</li><li>Ontwerp en ontwikkeling van fullstack oplossingen (frontend & backend)</li><li>Opzetten en beheren van databases en API-integraties</li><li>Implementatie en configuratie van software op werksites bij klanten</li><li>Ondersteuning en troubleshooting na oplevering</li><li>Samenwerking met projectteams binnen een Agile/Scrum omgeving</li></ul>`},
+    // ~7:30 — HoGent
+    {id:'hogent',icon:'🎓',label:'HoGent',year:'2021–2023',wx:-105,wy:98,w:40,h:32,roof:'#2a5a8a',walls:'#c9b8a0',roofType:'gable',
+     content:`<div class="modal-icon">🎓</div><h2>HoGent</h2><h3>Graduaat Programmeren</h3><div class="jaar">2021 — 2023</div><p>Opleiding gericht op C#, databases, web development, software architectuur en agile methodologieën.</p>`},
+    // ~9 o'clock — Macsimum
+    {id:'mac',icon:'🍎',label:'Macsimum',year:'2017–2019',wx:-148,wy:-10,w:30,h:26,roof:'#5a5a6a',walls:'#d0c4ae',roofType:'gable',
+     content:`<div class="modal-icon">🍎</div><h2>Macsimum</h2><h3>Shop Manager — Erkende Apple verdeler</h3><div class="jaar">2017 — 2019</div><ul><li>Leiding geven aan een team binnen een premium retailomgeving</li><li>Technisch advies en ondersteuning voor Apple-producten en -ecosysteem</li><li>Planning van personeelsbezetting en werkroosters</li><li>Opbouwen van klantrelaties en after-sales service</li></ul>`},
+    // ~10:30 — Vethotools
+    {id:'vetho',icon:'🔧',label:'Vethotools',year:'2019–2021',wx:-102,wy:-108,w:32,h:28,roof:'#6d5a3a',walls:'#c4a870',roofType:'gable',
+     content:`<div class="modal-icon">🔧</div><h2>Vethotools</h2><h3>Regionaal Manager — Verkoop zandstraalmachines</h3><div class="jaar">2019 — 2021</div><ul><li>Vertegenwoordiging van een Italiaans merk op de Belgische markt</li><li>Prospectie, klantbezoeken en opvolging van offertes</li><li>Technische productdemonstraties bij klanten op locatie</li><li>Onderhandelen en afsluiten van verkoopcontracten</li></ul>`},
+    // Outskirts — windmill far NW
+    {id:'skills',icon:'⚡',label:'Skills',wx:-195,wy:-130,w:20,h:20,roof:'#6d5a3a',walls:'#b8a070',roofType:'windmill',
+     content:`<div class="modal-icon">⚡</div><h2>Skills</h2><h3>Programmeren & Backend</h3><div><span class="skill-tag">C#</span><span class="skill-tag">ASP.NET Core</span><span class="skill-tag">Web API</span><span class="skill-tag">LINQ</span></div><h3>Frontend</h3><div><span class="skill-tag">Angular</span><span class="skill-tag">React</span><span class="skill-tag">TypeScript</span><span class="skill-tag">Next.js</span><span class="skill-tag">MobX</span></div><h3>Database</h3><div><span class="skill-tag">MSSQL</span><span class="skill-tag">Stored Procedures</span><span class="skill-tag">Views</span><span class="skill-tag">Triggers</span><span class="skill-tag">Indexing</span><span class="skill-tag">Performance Tuning</span></div><h3>ORM & Data Access</h3><div><span class="skill-tag">Dapper</span><span class="skill-tag">ADO.NET</span><span class="skill-tag">MediatR</span></div><h3>Architectuur</h3><div><span class="skill-tag">Microservices</span><span class="skill-tag">Clean Architecture</span><span class="skill-tag">CQRS</span><span class="skill-tag">SOLID</span></div><h3>Testing & QA</h3><div><span class="skill-tag">xUnit</span><span class="skill-tag">NUnit</span><span class="skill-tag">Jest</span><span class="skill-tag">Mocha</span><span class="skill-tag">Integration Testing</span></div><h3>Security</h3><div><span class="skill-tag">OAuth</span><span class="skill-tag">JWT</span><span class="skill-tag">OWASP</span></div><h3>Data Formats</h3><div><span class="skill-tag">UML</span><span class="skill-tag">XML</span><span class="skill-tag">JSON</span><span class="skill-tag">YAML</span></div><h3>API Development</h3><div><span class="skill-tag">REST</span><span class="skill-tag">gRPC</span></div><h3>Version Control</h3><div><span class="skill-tag">Git</span><span class="skill-tag">GitHub</span><span class="skill-tag">GitLab</span><span class="skill-tag">Azure Remotes</span></div><h3>Project Management</h3><div><span class="skill-tag">JIRA</span><span class="skill-tag">Azure DevOps</span><span class="skill-tag">Scrum</span><span class="skill-tag">Kanban</span></div>`},
+    // Outskirts — post office far NE
+    {id:'contact',icon:'📬',label:'Contact',wx:195,wy:-120,w:26,h:22,roof:'#8a3a3a',walls:'#c9a87c',roofType:'gable',
      content:`<div class="modal-icon">📬</div><h2>Contact</h2><p>📞 0498/34.73.94</p><p>✉️ <a class="contact-link" href="mailto:Arne.focke@gmail.com">Arne.focke@gmail.com</a></p><div class="modal-divider"></div><h3>Talen</h3><ul><li>🇧🇪 Nederlands — moedertaal</li><li>🇬🇧 Engels — zeer goed</li><li>🇫🇷 Frans — goed</li><li>🇩🇪 Duits — basis</li></ul>`}
 ];
 
-// Paths — village streets
+// Decorative (non-clickable) buildings — scattered organically throughout village
+const decoRoofs=['#6a3a2a','#9a6a3a','#5a5a6a','#4a3a2a','#7a5a3a','#6a4a2a','#8a5a3a','#5a7a3a','#7a4a3a','#6a5a4a','#8a6a3a','#7a3a4a','#5a6a3a','#8a4a2a','#6a5a3a','#9a5a4a','#4a5a6a','#7a6a3a','#8a3a5a','#6a6a4a'];
+const decoWalls=['#c4a870','#d4c4a0','#d0ccc0','#b0a080','#c8b890','#c0b080','#d0c0a0','#c8c0a0','#c0b890','#c8b8a0','#c0a880','#d0b890','#c4c0a0','#b8a870','#d4b8a0','#c8a880','#d0c8a0','#c0b8a0','#c8c4a0','#b8b080'];
+const decoIcons=['🏠','🏠','🏠','🏡','🏡','🏠','🏠','🏡','🏠','🏠','🏡','🏠','🏠','🏡','🏠'];
+const decoLabeled=[
+    {icon:'🍺',label:'',wx:55,wy:-65,w:28,h:24,roof:'#6a3a2a',walls:'#c4a870'},
+    {icon:'🍞',label:'',wx:-52,wy:-68,w:26,h:22,roof:'#9a6a3a',walls:'#d4c4a0'},
+    {icon:'⛪',label:'',wx:0,wy:-72,w:32,h:30,roof:'#5a5a6a',walls:'#d0ccc0'},
+    {icon:'🔨',label:'',wx:72,wy:30,w:26,h:24,roof:'#4a3a2a',walls:'#b0a080'},
+    {icon:'🏪',label:'',wx:-68,wy:35,w:24,h:22,roof:'#7a5a3a',walls:'#c8b890'},
+    {icon:'📚',label:'',wx:-38,wy:-38,w:24,h:20,roof:'#6a4a2a',walls:'#c0b080'},
+    {icon:'🛖',label:'',wx:40,wy:42,w:26,h:22,roof:'#8a5a3a',walls:'#d0c0a0'},
+];
+const decoBuildings=[...decoLabeled];
+// Generate random houses filling inner area + between ring
+seed=77;
+for(let i=0;i<20;i++){
+    const angle=rng()*Math.PI*2;
+    const dist=35+rng()*80;
+    const wx=Math.cos(angle)*dist+(rng()-0.5)*20;
+    const wy=Math.sin(angle)*dist+(rng()-0.5)*20;
+    const w=18+rng()*10|0, h=16+rng()*8|0;
+    // Check not overlapping anything
+    let ok=true;
+    stops.forEach(s=>{if(Math.hypot(wx-s.wx,wy-s.wy)<40)ok=false});
+    decoBuildings.forEach(d=>{if(Math.hypot(wx-d.wx,wy-d.wy)<30)ok=false});
+    if(Math.hypot(wx,wy)<30)ok=false; // not on fountain
+    if(ok)decoBuildings.push({icon:decoIcons[i%decoIcons.length],label:'',wx,wy,w,h,
+        roof:decoRoofs[i%decoRoofs.length],walls:decoWalls[i%decoWalls.length]});
+}
+// Add some houses on outer ring gaps
+for(let i=0;i<12;i++){
+    const angle=rng()*Math.PI*2;
+    const dist=100+rng()*35;
+    const wx=Math.cos(angle)*dist+(rng()-0.5)*15;
+    const wy=Math.sin(angle)*dist+(rng()-0.5)*15;
+    const w=18+rng()*8|0, h=16+rng()*6|0;
+    let ok=true;
+    stops.forEach(s=>{if(Math.hypot(wx-s.wx,wy-s.wy)<45)ok=false});
+    decoBuildings.forEach(d=>{if(Math.hypot(wx-d.wx,wy-d.wy)<28)ok=false});
+    if(ok)decoBuildings.push({icon:decoIcons[i%decoIcons.length],label:'',wx,wy,w,h,
+        roof:decoRoofs[(i+7)%decoRoofs.length],walls:decoWalls[(i+5)%decoWalls.length]});
+}
+seed=42; // reset seed for other rng uses
+
+// Paths — ring road + spokes + inner streets
 const paths=[];
 function addPath(ax,ay,bx,by,cx,cy){
     const mx=(ax+bx)/2+(cx||0), my=(ay+by)/2+(cy||0);
     paths.push({x1:ax,y1:ay,x2:bx,y2:by,cx:mx,cy:my});
 }
-// Main street (north to south through village)
-addPath(0,-80,0,-30,5,0);            // top → profiel
-addPath(0,-30,0,22,-5,0);            // profiel → fountain
-addPath(0,22,0,125,7,10);            // fountain → kresoft
-// Left side lane
-addPath(-75,-80,-72,10,-10,6);       // school → syntra
-addPath(-72,10,-68,75,8,6);          // syntra → vetho
-// Right side lane
-addPath(75,-72,72,18,6,6);           // media → macsimum
-addPath(72,18,70,80,-6,6);           // macsimum → hogent
-// Cross streets connecting left-right
-addPath(-75,-80,75,-72,0,12);        // school ↔ media (top)
-addPath(-72,10,72,18,0,-10);         // syntra ↔ macsimum (mid)
-addPath(-68,75,70,80,0,10);          // vetho ↔ hogent (lower)
-// Outskirt paths
-addPath(-135,-45,-75,-80,-12,10);    // windmill → school
-addPath(125,-20,75,-72,12,12);       // contact → media
+// Outer ring road (clockwise, CV buildings) — main dirt trail
+addPath(3,-135,100,-112,15,18);
+addPath(100,-112,145,-18,22,-10);
+addPath(145,-18,108,92,18,10);
+addPath(108,92,-5,142,16,6);
+addPath(-5,142,-105,98,-14,6);
+addPath(-105,98,-148,-10,-18,10);
+addPath(-148,-10,-102,-108,-16,-12);
+addPath(-102,-108,3,-135,10,-16);
+// 2 main spokes — north-south through square
+addPath(3,-135,0,0,10,0);
+addPath(-5,142,0,0,-10,0);
+// Outskirt trails
+addPath(-195,-130,-102,-108,-15,10);
+addPath(195,-120,100,-112,12,-12);
 
-// Trees — surrounding the village, not inside it
+// Trees — dense forest ring around the big village
 const trees=[];
 const treeZones=[
-    // Dense forest edges around village
-    [-150,-80,20],[-150,30,18],[-140,90,22],[-130,140,15],
-    [140,-70,18],[145,30,15],[135,90,20],[130,140,15],
-    [-80,-120,20],[0,-110,15],[80,-115,18],
-    [-60,140,18],[0,150,12],[60,145,15],
-    // Scattered outskirt trees
-    [-170,0,10],[165,0,10],[-100,120,10],[110,110,10],
-    [0,-140,12],[-170,-50,8],[170,-40,8]
+    // North forest
+    [-100,-210,22],[0,-215,18],[100,-205,20],[170,-185,14],[-170,-185,14],
+    // NE / NW deep
+    [210,-130,12],[-210,-130,12],[220,-60,10],[-220,-60,10],
+    // East forest
+    [210,-20,16],[210,50,14],[195,110,14],[180,155,12],
+    // South forest
+    [-90,200,18],[0,210,16],[90,200,18],[155,175,10],[-155,175,10],
+    // West forest
+    [-210,-20,16],[-210,50,14],[-195,110,14],[-180,155,12],
+    // Deep corners
+    [-230,-150,8],[230,-150,8],[-225,90,8],[225,90,8],
+    [0,-240,8],[-120,215,6],[120,215,6],
+    [-200,170,6],[200,170,6],[-230,0,6],[230,0,6]
 ];
 treeZones.forEach(([tx,ty,count])=>{
     for(let i=0;i<count;i++){
-        const a=rng()*Math.PI*2,d=rng()*30;
+        const a=rng()*Math.PI*2,d=rng()*35;
         const x=tx+Math.cos(a)*d,y=ty+Math.sin(a)*d;
-        let ok=true;stops.forEach(s=>{if(Math.hypot(x-s.wx,y-s.wy)<28)ok=false});
-        paths.forEach(p=>{
-            // keep trees away from paths
-            const pmx=(p.x1+p.x2)/2,pmy=(p.y1+p.y2)/2;
-            if(Math.hypot(x-pmx,y-pmy)<18)ok=false;
-        });
+        let ok=true;
+        stops.forEach(s=>{if(Math.hypot(x-s.wx,y-s.wy)<30)ok=false});
+        decoBuildings.forEach(db=>{if(Math.hypot(x-db.wx,y-db.wy)<22)ok=false});
         if(ok)trees.push({x,y,sz:3+rng()*4,hue:90+rng()*40,bright:28+rng()*12});
     }
 });
@@ -221,24 +273,25 @@ treeZones.forEach(([tx,ty,count])=>{
 // Bushes
 const bushes=[];
 stops.forEach(s=>{for(let i=0;i<4;i++){const a=rng()*Math.PI*2,d=s.w/2+4+rng()*8;bushes.push({x:s.wx+Math.cos(a)*d,y:s.wy+Math.sin(a)*d,sz:2+rng()*2.5,hue:95+rng()*30})}});
+decoBuildings.forEach(s=>{if(rng()>0.6)for(let i=0;i<2;i++){const a=rng()*Math.PI*2,d=s.w/2+3+rng()*5;bushes.push({x:s.wx+Math.cos(a)*d,y:s.wy+Math.sin(a)*d,sz:1.5+rng()*2,hue:95+rng()*30})}});
 
 // Flowers
 const flowers=[];
 for(let i=0;i<80;i++){const x=-180+rng()*360,y=-170+rng()*350;let ok=true;stops.forEach(s=>{if(Math.hypot(x-s.wx,y-s.wy)<25)ok=false});
     if(ok)flowers.push({x,y,c:['#ff6b6b','#ffd43b','#cc5de8','#fff','#ff8787','#ffaa55'][rng()*6|0],sz:1+rng()*1.2})}
 
-// Farm fields (east of village)
+// Farm fields (far east, outside ring)
 const farmRows=[];
-for(let fy=0;fy<10;fy++)for(let fx=0;fx<7;fx++){farmRows.push({x:130+fx*6,y:-20+fy*7})}
+for(let fy=0;fy<8;fy++)for(let fx=0;fx<6;fx++){farmRows.push({x:180+fx*6,y:30+fy*7})}
 
-// Water (west — village pond near windmill)
-const pondCx=-115,pondCy=25,pondR=22;
+// Water — pond south-west outside the ring
+const pondCx=-170,pondCy=140,pondR=25;
 
 // Fence posts along farm
 const fencePosts=[];
-for(let i=0;i<11;i++)fencePosts.push({x:126,y:-23+i*7});
-for(let i=0;i<8;i++)fencePosts.push({x:126+i*6,y:-23});
-for(let i=0;i<8;i++)fencePosts.push({x:126+i*6,y:-23+10*7});
+for(let i=0;i<9;i++)fencePosts.push({x:176,y:27+i*7});
+for(let i=0;i<7;i++)fencePosts.push({x:176+i*6,y:27});
+for(let i=0;i<7;i++)fencePosts.push({x:176+i*6,y:27+8*7});
 
 // Villagers walking on paths
 const villagers=[];
@@ -252,7 +305,7 @@ for(let i=0;i<6;i++){
 // Chickens near farm
 const chickens=[];
 for(let i=0;i<5;i++){
-    chickens.push({x:130+rng()*30,y:-10+rng()*50,tx:130+rng()*30,ty:-10+rng()*50,
+    chickens.push({x:180+rng()*30,y:35+rng()*40,tx:180+rng()*30,ty:35+rng()*40,
         timer:rng()*3000,peck:false,color:rng()>0.5?'#fff':'#c8a050'});
 }
 
@@ -300,10 +353,10 @@ const gardens=[];
 });
 
 // Benches near fountain
-const benches=[{x:-12,y:28,rot:0},{x:12,y:28,rot:0},{x:0,y:35,rot:0}];
+const benches=[{x:-15,y:12},{x:15,y:12},{x:0,y:18}];
 
 // Well (east side of square)
-const well={x:25,y:8};
+const well={x:25,y:-10};
 
 // Sleeping cats
 const cats=[];
@@ -321,9 +374,71 @@ const woodPiles=[];
 
 // Market stalls near square
 const stalls=[
-    {x:-22,y:42,color:'#c44',goods:'🍎🍐🍇'},
-    {x:22,y:45,color:'#48a',goods:'🧀🥖🍯'}
+    {x:-20,y:28,color:'#c44',goods:'🍎🍐🍇'},
+    {x:20,y:30,color:'#48a',goods:'🧀🥖🍯'}
 ];
+
+// Horse & cart near tavern
+const horseCart={x:155,wy:-65};
+
+// Haystacks scattered around
+const haystacks=[
+    {x:170,y:10},{x:185,y:65},{x:-155,y:155},{x:210,y:-80},
+    {x:65,y:155},{x:-65,y:155},{x:145,y:-145}
+];
+
+// Scarecrow in farm
+const scarecrow={x:195,y:42};
+
+// Campfire near tavern
+const campfire={x:50,y:55};
+
+// Sheep near pond
+const sheep=[];
+for(let i=0;i<5;i++){
+    sheep.push({x:-155+rng()*30,y:155+rng()*25,tx:-155+rng()*30,ty:155+rng()*25,
+        timer:rng()*4000,eating:rng()>0.5});
+}
+
+// Signposts at path junctions
+const signposts=[{x:55,y:-145},{x:-55,y:145}];
+
+// Flag on town hall (profiel)
+const flag={x:stops[0].wx+stops[0].w/2*0.3,y:stops[0].wy};
+
+// Woodcutter stump
+const stump={x:woodPiles[0]?woodPiles[0].x-5:0,y:woodPiles[0]?woodPiles[0].y+3:0};
+
+// Hanging laundry between houses
+const laundryLines=[];
+decoBuildings.forEach((d,i)=>{
+    if(i<decoBuildings.length-1&&i%5===0){
+        const d2=decoBuildings[i+1];
+        if(Math.hypot(d.wx-d2.wx,d.wy-d2.wy)<60){
+            laundryLines.push({x1:d.wx,y1:d.wy-5,x2:d2.wx,y2:d2.wy-5,
+                colors:['#fff','#e8c0c0','#c0c8e8','#e8e0c0','#c0e8c8']});
+        }
+    }
+});
+
+// Crows on rooftops
+const crows=[];
+[2,5,7].forEach(si=>{
+    if(si<stops.length){
+        const s=stops[si];
+        crows.push({x:s.wx+s.w/3,y:s.wy-s.h*0.6,phase:rng()*Math.PI*2});
+    }
+});
+
+// Stream running to pond
+const streamPoints=[
+    {x:-195,y:-120},{x:-198,y:-90},{x:-200,y:-60},
+    {x:-198,y:-30},{x:-195,y:0},{x:-190,y:30},
+    {x:-185,y:60},{x:-180,y:90},{x:-175,y:120},{x:-170,y:140}
+];
+
+// Small bridge over stream
+const bridge={x:-199,y:-75};
 
 // State
 const visited=new Set();let hoverIdx=-1,started=false,time=0;
@@ -398,6 +513,45 @@ function render(){
         }
     }
 
+    // Stream running to pond
+    X.strokeStyle='#4a8abd';X.lineWidth=5*z;X.lineCap='round';
+    X.beginPath();
+    const sp0=w2s(streamPoints[0].x,streamPoints[0].y);
+    X.moveTo(sp0.x,sp0.y);
+    for(let i=1;i<streamPoints.length;i++){
+        const sp=w2s(streamPoints[i].x,streamPoints[i].y);
+        const wobble=Math.sin(time/600+i*2)*2*z;
+        X.lineTo(sp.x+wobble,sp.y);
+    }
+    X.stroke();
+    // Stream highlights
+    X.strokeStyle='rgba(120,200,255,0.3)';X.lineWidth=2*z;
+    X.beginPath();X.moveTo(sp0.x+1*z,sp0.y);
+    for(let i=1;i<streamPoints.length;i++){
+        const sp=w2s(streamPoints[i].x,streamPoints[i].y);
+        X.lineTo(sp.x+Math.sin(time/500+i*3)*2*z+1*z,sp.y);
+    }
+    X.stroke();
+    // Stream banks
+    X.strokeStyle='#3a7050';X.lineWidth=7*z;X.globalAlpha=0.2;
+    X.beginPath();X.moveTo(sp0.x,sp0.y);
+    for(let i=1;i<streamPoints.length;i++){
+        const sp=w2s(streamPoints[i].x,streamPoints[i].y);
+        X.lineTo(sp.x,sp.y);
+    }
+    X.stroke();X.globalAlpha=1;
+
+    // Bridge over stream
+    const bp=w2s(bridge.x,bridge.y);
+    X.fillStyle='#7a5a30';X.fillRect(bp.x-8*z,bp.y-3*z,16*z,6*z);
+    X.fillStyle='#6a4a25';
+    X.fillRect(bp.x-9*z,bp.y-3.5*z,2*z,7*z);
+    X.fillRect(bp.x+7*z,bp.y-3.5*z,2*z,7*z);
+    // Railings
+    X.fillStyle='#8a6a40';
+    X.fillRect(bp.x-8*z,bp.y-5*z,16*z,1.5*z);
+    X.fillRect(bp.x-8*z,bp.y+3.5*z,16*z,1.5*z);
+
     // Pond / water
     const pp=w2s(pondCx,pondCy);
     const pr=pondR*z;
@@ -415,8 +569,8 @@ function render(){
 
     // Farm fields
     X.fillStyle='#8a7040';
-    const f1=w2s(126,-23),f2=w2s(168,-23+10*7);
-    X.fillRect(f1.x,f1.y,42*z,70*z);
+    const f1=w2s(176,27);
+    X.fillRect(f1.x,f1.y,36*z,56*z);
     // Crop rows
     farmRows.forEach(f=>{
         const p=w2s(f.x,f.y);
@@ -432,21 +586,65 @@ function render(){
         X.fillStyle='#a08060';X.fillRect(p.x-1.5*z,p.y-2.5*z,3*z,1.5*z);
     });
 
-    // Dirt paths (curved)
+    // Dirt roads — worn settler-era trails
     X.lineCap='round';X.lineJoin='round';
     paths.forEach(p=>{
         const a=w2s(p.x1,p.y1),b=w2s(p.x2,p.y2),c=w2s(p.cx,p.cy);
-        X.strokeStyle='#b8a060';X.lineWidth=10*z;X.beginPath();X.moveTo(a.x,a.y);X.quadraticCurveTo(c.x,c.y,b.x,b.y);X.stroke();
-        X.strokeStyle='#c8b070';X.lineWidth=7*z;X.beginPath();X.moveTo(a.x,a.y);X.quadraticCurveTo(c.x,c.y,b.x,b.y);X.stroke();
+        // Wide muddy edge
+        X.strokeStyle='#9a8040';X.lineWidth=12*z;X.globalAlpha=0.4;
+        X.beginPath();X.moveTo(a.x,a.y);X.quadraticCurveTo(c.x,c.y,b.x,b.y);X.stroke();
+        X.globalAlpha=1;
+        // Main dirt
+        X.strokeStyle='#a89050';X.lineWidth=9*z;
+        X.beginPath();X.moveTo(a.x,a.y);X.quadraticCurveTo(c.x,c.y,b.x,b.y);X.stroke();
+        // Lighter center worn strip (wagon tracks)
+        X.strokeStyle='#c4aa68';X.lineWidth=4*z;
+        X.beginPath();X.moveTo(a.x,a.y);X.quadraticCurveTo(c.x,c.y,b.x,b.y);X.stroke();
+        // Ruts and grass spots along the path
+        const steps=8;
+        for(let i=0;i<=steps;i++){
+            const t=i/steps,mt=1-t;
+            const px=mt*mt*p.x1+2*mt*t*p.cx+t*t*p.x2;
+            const py=mt*mt*p.y1+2*mt*t*p.cy+t*t*p.y2;
+            const sp=w2s(px,py);
+            const hash=(px*17+py*31)|0;
+            // Dirt variation patches
+            X.fillStyle=hash%3===0?'#b89848':'#987840';
+            X.globalAlpha=0.3;
+            X.beginPath();X.arc(sp.x+(hash%7-3)*z,sp.y+((hash*3)%5-2)*z,2*z,0,Math.PI*2);X.fill();
+            // Grass tufts poking through
+            if(hash%4===0){
+                X.fillStyle='#6a9a40';X.globalAlpha=0.5;
+                X.beginPath();X.arc(sp.x+(hash%5-2)*z,sp.y+((hash*7)%5-2)*z,1.2*z,0,Math.PI*2);X.fill();
+            }
+            X.globalAlpha=1;
+        }
     });
 
-    // Central town square (dirt circle)
-    const cp=w2s(0,20);
-    X.fillStyle='#c0a860';X.beginPath();X.arc(cp.x,cp.y,28*z,0,Math.PI*2);X.fill();
-    X.fillStyle='#b09850';X.beginPath();X.arc(cp.x,cp.y,26*z,0,Math.PI*2);X.fill();
+    // Central town square — worn dirt clearing
+    const cp=w2s(0,0);
+    // Muddy outer edge
+    X.fillStyle='#8a7838';X.globalAlpha=0.4;X.beginPath();X.arc(cp.x,cp.y,35*z,0,Math.PI*2);X.fill();X.globalAlpha=1;
+    // Main dirt
+    X.fillStyle='#a89050';X.beginPath();X.arc(cp.x,cp.y,32*z,0,Math.PI*2);X.fill();
+    // Worn center
+    X.fillStyle='#b8a058';X.beginPath();X.arc(cp.x,cp.y,22*z,0,Math.PI*2);X.fill();
+    // Dirt patches for texture
+    for(let i=0;i<12;i++){
+        const ang=i*Math.PI/6,r=(15+((i*7)%10))*z;
+        X.fillStyle=i%2?'#c4aa68':'#988848';X.globalAlpha=0.25;
+        X.beginPath();X.arc(cp.x+Math.cos(ang)*r,cp.y+Math.sin(ang)*r,3*z,0,Math.PI*2);X.fill();
+    }
+    // Grass patches poking through
+    for(let i=0;i<6;i++){
+        const ang=i*Math.PI/3+0.5,r=(20+((i*11)%8))*z;
+        X.fillStyle='#6a9a40';X.globalAlpha=0.35;
+        X.beginPath();X.arc(cp.x+Math.cos(ang)*r,cp.y+Math.sin(ang)*r,1.5*z,0,Math.PI*2);X.fill();
+    }
+    X.globalAlpha=1;
 
     // Fountain in center
-    const fp=w2s(0,20);
+    const fp=w2s(0,0);
     // Base
     X.fillStyle='#8a8a8a';X.beginPath();X.ellipse(fp.x,fp.y,10*z,7*z,0,0,Math.PI*2);X.fill();
     X.fillStyle='#9a9a9a';X.beginPath();X.ellipse(fp.x,fp.y,8*z,5.5*z,0,0,Math.PI*2);X.fill();
@@ -543,7 +741,7 @@ function render(){
     // Update chickens
     chickens.forEach(ch=>{
         ch.timer-=16;
-        if(ch.timer<=0){ch.tx=125+rng()*35;ch.ty=-5+rng()*50;ch.timer=2000+rng()*3000;ch.peck=rng()>0.5}
+        if(ch.timer<=0){ch.tx=180+rng()*30;ch.ty=35+rng()*40;ch.timer=2000+rng()*3000;ch.peck=rng()>0.5}
         ch.x+=(ch.tx-ch.x)*0.01;ch.y+=(ch.ty-ch.y)*0.01;
     });
 
@@ -558,6 +756,7 @@ function render(){
     // Y-sort entities
     const ents=[];
     stops.forEach((s,i)=>ents.push({type:'bldg',idx:i,y:s.wy+s.h/2}));
+    decoBuildings.forEach((d,i)=>ents.push({type:'deco',idx:i,y:d.wy+d.h/2}));
     trees.forEach((t,i)=>ents.push({type:'tree',idx:i,y:t.y+t.sz}));
     bushes.forEach((b,i)=>ents.push({type:'bush',idx:i,y:b.y+b.sz}));
     props.forEach((pr,i)=>ents.push({type:'prop',idx:i,y:pr.y}));
@@ -577,10 +776,24 @@ function render(){
     cats.forEach((c,i)=>ents.push({type:'cat',idx:i,y:c.y}));
     woodPiles.forEach((w,i)=>ents.push({type:'wood',idx:i,y:w.y}));
     stalls.forEach((st,i)=>ents.push({type:'stall',idx:i,y:st.y+3}));
+    haystacks.forEach((h,i)=>ents.push({type:'hay',idx:i,y:h.y}));
+    ents.push({type:'horsecart',idx:0,y:horseCart.wy});
+    ents.push({type:'scarecrow',idx:0,y:scarecrow.y});
+    ents.push({type:'campfire',idx:0,y:campfire.y});
+    ents.push({type:'stump',idx:0,y:stump.y});
+    signposts.forEach((s,i)=>ents.push({type:'signpost',idx:i,y:s.y}));
+    sheep.forEach((s,i)=>{
+        s.timer-=16;
+        if(s.timer<=0){s.tx=-155+rng()*35;s.ty=155+rng()*28;s.timer=3000+rng()*4000;s.eating=rng()>0.4}
+        s.x+=(s.tx-s.x)*0.008;s.y+=(s.ty-s.y)*0.008;
+        ents.push({type:'sheep',idx:i,y:s.y});
+    });
+    crows.forEach((c,i)=>ents.push({type:'crow',idx:i,y:c.y}));
     ents.sort((a,b)=>a.y-b.y);
 
     ents.forEach(e=>{
         if(e.type==='bldg')drawBuilding(e.idx);
+        else if(e.type==='deco')drawDeco(e.idx);
         else if(e.type==='tree')drawTree(trees[e.idx]);
         else if(e.type==='bush')drawBush(bushes[e.idx]);
         else if(e.type==='prop')drawProp(props[e.idx]);
@@ -590,7 +803,48 @@ function render(){
         else if(e.type==='butterfly')drawButterfly(butterflies[e.idx]);
         else if(e.type==='cat')drawCat(cats[e.idx]);
         else if(e.type==='wood')drawWoodPile(woodPiles[e.idx]);
+        else if(e.type==='hay')drawHaystack(haystacks[e.idx]);
+        else if(e.type==='horsecart')drawHorseCart();
+        else if(e.type==='scarecrow')drawScarecrow();
+        else if(e.type==='campfire')drawCampfire();
+        else if(e.type==='stump')drawStump();
+        else if(e.type==='signpost')drawSignpost(signposts[e.idx]);
+        else if(e.type==='sheep')drawSheep(sheep[e.idx]);
+        else if(e.type==='crow')drawCrow(crows[e.idx]);
     });
+
+    // Laundry lines (drawn after buildings)
+    laundryLines.forEach(l=>{
+        const a=w2s(l.x1,l.y1),b=w2s(l.x2,l.y2);
+        // Rope
+        X.strokeStyle='#8a7050';X.lineWidth=0.6*z;
+        X.beginPath();X.moveTo(a.x,a.y-10*z);X.lineTo(b.x,b.y-10*z);X.stroke();
+        // Clothes hanging
+        const steps=4;
+        for(let i=0;i<steps;i++){
+            const t=(i+0.5)/steps;
+            const cx=a.x+(b.x-a.x)*t;
+            const cy=a.y+(b.y-a.y)*t-10*z;
+            const sag=Math.sin(t*Math.PI)*2*z;
+            const sway=Math.sin(time/800+i*2)*1*z;
+            X.fillStyle=l.colors[i%l.colors.length];
+            X.fillRect(cx-1.5*z+sway,cy+sag,3*z,4*z);
+        }
+    });
+
+    // Flag on town hall
+    const flagP=w2s(flag.x,flag.y);
+    const flagRoofY=flagP.y-stops[0].h*0.45*z-stops[0].h*z/2-3*z;
+    // Pole
+    X.fillStyle='#6a5040';X.fillRect(flagP.x-0.5*z,flagRoofY-14*z,1*z,14*z);
+    // Flag cloth
+    const fWave=Math.sin(time/300)*2*z;
+    X.fillStyle='#c44040';X.beginPath();
+    X.moveTo(flagP.x+0.5*z,flagRoofY-14*z);
+    X.lineTo(flagP.x+10*z+fWave,flagRoofY-12*z);
+    X.lineTo(flagP.x+9*z+fWave*0.5,flagRoofY-10*z);
+    X.lineTo(flagP.x+0.5*z,flagRoofY-8*z);
+    X.closePath();X.fill();
 
     // Lantern glow (drawn on top for light effect)
     lanterns.forEach(l=>{
@@ -606,8 +860,28 @@ function render(){
         X.fillStyle=gg;X.beginPath();X.arc(lp.x,lp.y-5*z,12*z,0,Math.PI*2);X.fill();
     });
 
+    // ── Labels on top of everything ──
+    stops.forEach((s,i)=>{
+        const p=w2s(s.wx,s.wy);
+        const bw=s.w*z,bh=s.h*z;
+        const wallH=s.h*0.45*z;
+        const hover=i===hoverIdx;
+        const lbl=s.label+(s.year?' ('+s.year+')':'');
+        X.font=`bold ${Math.max(5,5*z)}px 'Press Start 2P',cursive`;
+        X.textAlign='center';
+        const tw=X.measureText(lbl).width;
+        let ly;
+        if(s.roofType==='windmill'){ly=p.y+bw*0.6+3*z}
+        else{ly=p.y+bh/2+3*z}
+        X.fillStyle='rgba(0,0,0,0.65)';
+        X.fillRect(p.x-tw/2-4*z,ly,tw+8*z,9*z);
+        X.fillStyle=hover?'#ffd43b':'#fff';X.textBaseline='top';
+        X.fillText(lbl,p.x,ly+1.5*z);
+    });
+    X.textAlign='left';X.textBaseline='alphabetic';
+
     // Warm ambient glow over village center
-    const vc=w2s(0,20);
+    const vc=w2s(0,0);
     const wglow=X.createRadialGradient(vc.x,vc.y,0,vc.x,vc.y,120*z);
     wglow.addColorStop(0,'rgba(255,200,100,0.06)');wglow.addColorStop(0.5,'rgba(255,180,80,0.03)');wglow.addColorStop(1,'rgba(0,0,0,0)');
     X.fillStyle=wglow;X.fillRect(0,0,W,H);
@@ -732,16 +1006,6 @@ function drawBuilding(idx){
     // Icon floating above
     X.font=`${12*z}px serif`;X.textAlign='center';X.textBaseline='middle';
     X.fillText(s.icon,p.x,roofY-6*z);
-
-    // Label below building
-    const lbl=s.label+(s.year?' ('+s.year+')':'');
-    X.font=`bold ${Math.max(5,5*z)}px 'Press Start 2P',cursive`;
-    const tw=X.measureText(lbl).width;
-    X.fillStyle='rgba(0,0,0,0.55)';
-    X.fillRect(p.x-tw/2-3*z,wallBot+3*z,tw+6*z,8*z);
-    X.fillStyle=hover?'#ffd43b':'#fff';X.textBaseline='top';
-    X.fillText(lbl,p.x,wallBot+4*z);
-    X.textAlign='left';X.textBaseline='alphabetic';
 }
 
 function drawWindmill(s,p,z,hover,vis){
@@ -783,11 +1047,6 @@ function drawWindmill(s,p,z,hover,vis){
     if(vis){X.fillStyle='rgba(0,0,0,0.4)';X.beginPath();X.arc(p.x+bw*0.5,p.y-bh*0.5,5*z,0,Math.PI*2);X.fill();X.font=`bold ${8*z}px Inter`;X.textAlign='center';X.textBaseline='middle';X.fillStyle='#ffd43b';X.fillText('✓',p.x+bw*0.5,p.y-bh*0.5)}
 
     X.font=`${12*z}px serif`;X.textAlign='center';X.textBaseline='middle';X.fillText(s.icon,p.x,p.y-bw*0.6-6*z);
-    X.font=`bold ${Math.max(5,5*z)}px 'Press Start 2P',cursive`;
-    const tw=X.measureText(s.label).width;
-    X.fillStyle='rgba(0,0,0,0.55)';X.fillRect(p.x-tw/2-3*z,p.y+bw*0.6+3*z,tw+6*z,8*z);
-    X.fillStyle=hover?'#ffd43b':'#fff';X.textBaseline='top';X.fillText(s.label,p.x,p.y+bw*0.6+4*z);
-    X.textAlign='left';X.textBaseline='alphabetic';
 }
 
 function drawTree(t){
@@ -815,6 +1074,221 @@ function drawBush(b){
     X.beginPath();X.ellipse(p.x,p.y,b.sz*z,b.sz*z*0.65,0,0,Math.PI*2);X.fill();
     X.fillStyle=`hsl(${b.hue},50%,38%)`;
     X.beginPath();X.ellipse(p.x-1*z,p.y-0.5*z,b.sz*z*0.7,b.sz*z*0.45,0,0,Math.PI*2);X.fill();
+}
+
+function drawHaystack(h){
+    const z=camZoom,p=w2s(h.x,h.y);
+    if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)return;
+    X.fillStyle='rgba(0,0,0,0.08)';X.beginPath();X.ellipse(p.x+1*z,p.y+2*z,5*z,2.5*z,0,0,Math.PI*2);X.fill();
+    X.fillStyle='#c8a840';X.beginPath();X.ellipse(p.x,p.y,5*z,3.5*z,0,0,Math.PI*2);X.fill();
+    X.fillStyle='#d8b850';X.beginPath();X.ellipse(p.x,p.y-2*z,4*z,2.5*z,0,0,Math.PI*2);X.fill();
+    X.fillStyle='#e0c060';X.beginPath();X.ellipse(p.x,p.y-3.5*z,2.5*z,1.5*z,0,0,Math.PI*2);X.fill();
+    // Straw strands
+    X.strokeStyle='#b89830';X.lineWidth=0.4*z;
+    for(let i=0;i<4;i++){
+        const a=i*Math.PI/2+0.3;
+        X.beginPath();X.moveTo(p.x+Math.cos(a)*4*z,p.y+Math.sin(a)*2*z);
+        X.lineTo(p.x+Math.cos(a)*6*z,p.y+Math.sin(a)*3*z-1*z);X.stroke();
+    }
+}
+
+function drawHorseCart(){
+    const z=camZoom,p=w2s(horseCart.x,horseCart.wy);
+    // Cart
+    X.fillStyle='#7a5a30';X.fillRect(p.x+5*z,p.y-3*z,16*z,6*z);
+    X.strokeStyle='#5a3a18';X.lineWidth=0.6*z;X.strokeRect(p.x+5*z,p.y-3*z,16*z,6*z);
+    // Wheels
+    X.fillStyle='#5a4020';X.strokeStyle='#3a2810';X.lineWidth=0.8*z;
+    X.beginPath();X.arc(p.x+8*z,p.y+4*z,2.5*z,0,Math.PI*2);X.fill();X.stroke();
+    X.beginPath();X.arc(p.x+18*z,p.y+4*z,2.5*z,0,Math.PI*2);X.fill();X.stroke();
+    // Spokes
+    for(let w=0;w<2;w++){
+        const wx=p.x+(w===0?8:18)*z;
+        X.strokeStyle='#6a5030';X.lineWidth=0.4*z;
+        for(let i=0;i<4;i++){
+            const a=i*Math.PI/2;
+            X.beginPath();X.moveTo(wx,p.y+4*z);
+            X.lineTo(wx+Math.cos(a)*2.2*z,p.y+4*z+Math.sin(a)*2.2*z);X.stroke();
+        }
+    }
+    // Shaft
+    X.fillStyle='#6a4a25';X.fillRect(p.x-5*z,p.y-0.5*z,10*z,1*z);
+    // Horse body
+    X.fillStyle='#6a4830';X.beginPath();X.ellipse(p.x-8*z,p.y-1*z,6*z,4*z,0,0,Math.PI*2);X.fill();
+    // Horse head
+    X.fillStyle='#5a3820';X.beginPath();X.ellipse(p.x-15*z,p.y-5*z,3*z,2.5*z,-0.3,0,Math.PI*2);X.fill();
+    // Legs
+    X.fillStyle='#5a3820';
+    X.fillRect(p.x-11*z,p.y+2*z,1.2*z,5*z);X.fillRect(p.x-5*z,p.y+2*z,1.2*z,5*z);
+    X.fillRect(p.x-10*z,p.y+2*z,1.2*z,4.5*z);X.fillRect(p.x-6*z,p.y+2*z,1.2*z,4.5*z);
+    // Eye
+    X.fillStyle='#222';X.beginPath();X.arc(p.x-16*z,p.y-5.5*z,0.5*z,0,Math.PI*2);X.fill();
+    // Ear
+    X.fillStyle='#5a3820';X.beginPath();X.moveTo(p.x-14*z,p.y-7*z);X.lineTo(p.x-13.5*z,p.y-9*z);X.lineTo(p.x-13*z,p.y-7*z);X.fill();
+    // Tail
+    X.strokeStyle='#4a2818';X.lineWidth=1*z;X.beginPath();
+    X.moveTo(p.x-2*z,p.y-1*z);X.quadraticCurveTo(p.x,p.y+4*z,p.x-1*z,p.y+6*z);X.stroke();
+    // Mane
+    X.strokeStyle='#3a2010';X.lineWidth=0.8*z;
+    for(let i=0;i<3;i++){X.beginPath();X.moveTo(p.x-(12+i*2)*z,p.y-(3+i)*z);X.lineTo(p.x-(13+i*2)*z,p.y-(5+i)*z);X.stroke()}
+}
+
+function drawScarecrow(){
+    const z=camZoom,p=w2s(scarecrow.x,scarecrow.y);
+    // Pole
+    X.fillStyle='#6a5030';X.fillRect(p.x-0.8*z,p.y-10*z,1.6*z,12*z);
+    // Crossbar
+    X.fillRect(p.x-6*z,p.y-8*z,12*z,1.2*z);
+    // Head (sack)
+    X.fillStyle='#c8a860';X.beginPath();X.arc(p.x,p.y-12*z,2.5*z,0,Math.PI*2);X.fill();
+    // Hat
+    X.fillStyle='#5a4020';X.fillRect(p.x-3.5*z,p.y-14.5*z,7*z,1.5*z);
+    X.fillRect(p.x-2*z,p.y-17*z,4*z,3*z);
+    // Eyes
+    X.fillStyle='#333';X.fillText('x',p.x-1.5*z,p.y-11.5*z);X.fillText('x',p.x+0.5*z,p.y-11.5*z);
+    // Shirt rags
+    const sway=Math.sin(time/500)*1.5*z;
+    X.fillStyle='#8a6040';
+    X.fillRect(p.x-6*z,p.y-8*z,3*z,5*z+sway);
+    X.fillRect(p.x+3*z,p.y-8*z,3*z,5*z-sway);
+    // Straw sticking out
+    X.strokeStyle='#c8a840';X.lineWidth=0.5*z;
+    X.beginPath();X.moveTo(p.x-6*z,p.y-3*z+sway);X.lineTo(p.x-7*z,p.y-1*z);X.stroke();
+    X.beginPath();X.moveTo(p.x+6*z,p.y-3*z-sway);X.lineTo(p.x+7*z,p.y-1*z);X.stroke();
+}
+
+function drawCampfire(){
+    const z=camZoom,p=w2s(campfire.x,campfire.y);
+    // Stones circle
+    X.fillStyle='#6a6a6a';
+    for(let i=0;i<6;i++){
+        const a=i*Math.PI/3;
+        X.beginPath();X.arc(p.x+Math.cos(a)*4*z,p.y+Math.sin(a)*2.5*z,1.5*z,0,Math.PI*2);X.fill();
+    }
+    // Logs
+    X.fillStyle='#5a3a1a';
+    X.fillRect(p.x-3*z,p.y-0.5*z,6*z,1.5*z);
+    X.fillRect(p.x-0.5*z,p.y-2.5*z,1.5*z,5*z);
+    // Fire
+    const flicker=Math.sin(time/100)*1*z;
+    X.fillStyle='#e85020';X.beginPath();
+    X.moveTo(p.x-2*z,p.y);X.quadraticCurveTo(p.x-1*z,p.y-5*z+flicker,p.x,p.y-7*z-flicker);
+    X.quadraticCurveTo(p.x+1*z,p.y-5*z-flicker,p.x+2*z,p.y);X.fill();
+    X.fillStyle='#f0a020';X.beginPath();
+    X.moveTo(p.x-1*z,p.y);X.quadraticCurveTo(p.x,p.y-4*z-flicker,p.x+1*z,p.y);X.fill();
+    X.fillStyle='#ffe060';X.beginPath();X.arc(p.x,p.y-2*z,1*z,0,Math.PI*2);X.fill();
+    // Smoke
+    for(let i=0;i<3;i++){
+        const sx=p.x+Math.sin(time/400+i*2)*2*z;
+        const sy=p.y-8*z-i*4*z+flicker;
+        X.fillStyle=`rgba(150,150,150,${0.15-i*0.04})`;
+        X.beginPath();X.arc(sx,sy,(2+i)*z,0,Math.PI*2);X.fill();
+    }
+    // Glow
+    const gg=X.createRadialGradient(p.x,p.y-3*z,0,p.x,p.y-3*z,15*z);
+    gg.addColorStop(0,'rgba(255,120,30,0.1)');gg.addColorStop(1,'rgba(255,80,20,0)');
+    X.fillStyle=gg;X.beginPath();X.arc(p.x,p.y-3*z,15*z,0,Math.PI*2);X.fill();
+}
+
+function drawStump(){
+    const z=camZoom,p=w2s(stump.x,stump.y);
+    // Stump
+    X.fillStyle='#6a4a25';X.fillRect(p.x-3*z,p.y-2*z,6*z,3*z);
+    X.fillStyle='#8a6a3a';X.beginPath();X.ellipse(p.x,p.y-2*z,3*z,1.5*z,0,0,Math.PI*2);X.fill();
+    // Rings
+    X.strokeStyle='#5a3a18';X.lineWidth=0.3*z;
+    X.beginPath();X.ellipse(p.x,p.y-2*z,2*z,1*z,0,0,Math.PI*2);X.stroke();
+    X.beginPath();X.ellipse(p.x,p.y-2*z,1*z,0.5*z,0,0,Math.PI*2);X.stroke();
+    // Axe
+    X.fillStyle='#5a4030';X.save();X.translate(p.x+3*z,p.y-2*z);X.rotate(0.5);
+    X.fillRect(-0.5*z,-6*z,1*z,6*z);
+    X.fillStyle='#8a8a8a';X.beginPath();X.moveTo(-2*z,-6*z);X.lineTo(0,-7.5*z);X.lineTo(2*z,-6*z);X.lineTo(0,-5.5*z);X.closePath();X.fill();
+    X.restore();
+}
+
+function drawSignpost(sp){
+    const z=camZoom,p=w2s(sp.x,sp.y);
+    // Pole
+    X.fillStyle='#6a5030';X.fillRect(p.x-0.8*z,p.y-9*z,1.6*z,10*z);
+    // Signs pointing different directions
+    X.fillStyle='#8a6a3a';
+    X.fillRect(p.x,p.y-8*z,10*z,2.5*z);
+    X.fillRect(p.x-10*z,p.y-5.5*z,10*z,2.5*z);
+    // Arrow tips
+    X.beginPath();X.moveTo(p.x+10*z,p.y-9*z);X.lineTo(p.x+12*z,p.y-6.75*z);X.lineTo(p.x+10*z,p.y-5.5*z);X.fill();
+    X.beginPath();X.moveTo(p.x-10*z,p.y-6.5*z);X.lineTo(p.x-12*z,p.y-4.25*z);X.lineTo(p.x-10*z,p.y-3*z);X.fill();
+}
+
+function drawSheep(s){
+    const z=camZoom,p=w2s(s.x,s.y);
+    if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)return;
+    const bob=s.eating?Math.sin(time/200)*0.5*z:0;
+    // Shadow
+    X.fillStyle='rgba(0,0,0,0.08)';X.beginPath();X.ellipse(p.x,p.y+1*z,3.5*z,1.2*z,0,0,Math.PI*2);X.fill();
+    // Fluffy body
+    X.fillStyle='#eee';
+    X.beginPath();X.arc(p.x-1*z,p.y-1*z,2.5*z,0,Math.PI*2);X.fill();
+    X.beginPath();X.arc(p.x+1*z,p.y-1*z,2.5*z,0,Math.PI*2);X.fill();
+    X.beginPath();X.arc(p.x,p.y-2*z,2.5*z,0,Math.PI*2);X.fill();
+    // Head
+    X.fillStyle='#222';X.beginPath();X.arc(p.x+3*z,p.y-1*z+bob,1.5*z,0,Math.PI*2);X.fill();
+    // Legs
+    X.fillStyle='#333';
+    X.fillRect(p.x-2*z,p.y+0.5*z,0.8*z,2.5*z);X.fillRect(p.x+1*z,p.y+0.5*z,0.8*z,2.5*z);
+    // Eye
+    X.fillStyle='#fff';X.beginPath();X.arc(p.x+3.5*z,p.y-1.5*z+bob,0.4*z,0,Math.PI*2);X.fill();
+}
+
+function drawCrow(c){
+    const z=camZoom,p=w2s(c.x,c.y);
+    if(p.x<-30||p.x>W+30||p.y<-30||p.y>H+30)return;
+    const wing=Math.sin(time/2000+c.phase)*0.3;
+    // Body
+    X.fillStyle='#222';X.beginPath();X.ellipse(p.x,p.y-18*z,2*z,1.2*z,0,0,Math.PI*2);X.fill();
+    // Head
+    X.beginPath();X.arc(p.x+1.5*z,p.y-19*z,1*z,0,Math.PI*2);X.fill();
+    // Beak
+    X.fillStyle='#c8a020';X.beginPath();X.moveTo(p.x+2.5*z,p.y-19*z);X.lineTo(p.x+4*z,p.y-18.5*z);X.lineTo(p.x+2.5*z,p.y-18.5*z);X.fill();
+    // Wings
+    X.fillStyle='#333';
+    X.save();X.translate(p.x-1*z,p.y-18*z);X.rotate(wing);
+    X.beginPath();X.ellipse(0,-0.5*z,2.5*z,0.8*z,0,0,Math.PI*2);X.fill();
+    X.restore();
+}
+
+function drawDeco(idx){
+    const s=decoBuildings[idx],z=camZoom;
+    const p=w2s(s.wx,s.wy);
+    const bw=s.w*z,bh=s.h*z;
+    const wallH=s.h*0.4*z;
+    const roofOff=wallH;
+    // Shadow
+    X.fillStyle='rgba(0,0,0,0.12)';
+    X.fillRect(p.x-bw/2+2*z,p.y-bh/2+2*z-roofOff*0.3,bw,bh+wallH);
+    // Front wall
+    const wallTop=p.y+bh/2-roofOff;
+    const wallBot=wallTop+wallH;
+    X.fillStyle=s.walls;X.fillRect(p.x-bw/2,wallTop,bw,wallH);
+    X.fillStyle='rgba(0,0,0,0.06)';X.fillRect(p.x-bw/2,wallTop,bw,wallH);
+    X.strokeStyle='rgba(0,0,0,0.15)';X.lineWidth=1;X.strokeRect(p.x-bw/2,wallTop,bw,wallH);
+    // Door
+    X.fillStyle='#5a3a1a';const dw=4*z,dh=Math.min(6*z,wallH*0.75);
+    X.fillRect(p.x-dw/2,wallBot-dh,dw,dh);
+    // Window (static lit based on position, not time)
+    const lit=((s.wx*7+s.wy*13)|0)%3!==0;
+    X.fillStyle=lit?'rgba(255,210,100,0.5)':'rgba(60,80,100,0.3)';
+    X.fillRect(p.x-bw/4-1.5*z,wallTop+wallH*0.25,3*z,3*z);
+    X.strokeStyle='rgba(80,60,40,0.4)';X.lineWidth=0.4*z;X.strokeRect(p.x-bw/4-1.5*z,wallTop+wallH*0.25,3*z,3*z);
+    // Roof
+    const rw=bw+4*z,rh=bh+3*z;
+    const roofY=p.y-bh/2-roofOff-2*z;
+    X.fillStyle=s.roof;X.fillRect(p.x-rw/2,roofY,rw,rh);
+    X.fillStyle='rgba(0,0,0,0.1)';X.fillRect(p.x-rw/2,roofY+rh-2*z,rw,2*z);
+    X.strokeStyle='rgba(0,0,0,0.2)';X.lineWidth=1;X.strokeRect(p.x-rw/2,roofY,rw,rh);
+    // Icon
+    X.font=`${10*z}px serif`;X.textAlign='center';X.textBaseline='middle';
+    X.fillText(s.icon,p.x,roofY-4*z);
+    X.textAlign='left';X.textBaseline='alphabetic';
 }
 
 function drawCat(c){
