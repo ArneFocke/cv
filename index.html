@@ -261,14 +261,36 @@ function render(){
     // Sky/grass bg
     X.fillStyle='#4a8035';X.fillRect(0,0,W,H);
 
-    // Grass texture variation
+    // Grass texture — covers entire visible area dynamically
     const gs=12;
-    for(let gy=-200;gy<200;gy+=gs)for(let gx=-200;gx<200;gx+=gs){
+    const visL=Math.floor((-camX-W/2)/z/gs)*gs-gs;
+    const visR=Math.ceil((-camX+W/2)/z/gs)*gs+gs;
+    const visT=Math.floor((-camY-H/2)/z/gs)*gs-gs;
+    const visB=Math.ceil((-camY+H/2)/z/gs)*gs+gs;
+    for(let gy=visT;gy<visB;gy+=gs)for(let gx=visL;gx<visR;gx+=gs){
         const p=w2s(gx,gy);
-        if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)continue;
+        if(p.x<-gs*z||p.x>W+gs*z||p.y<-gs*z||p.y>H+gs*z)continue;
         const v=((gx*7+gy*13)%5)*2;
         X.fillStyle=`rgb(${68+v},${120+v},${48+v})`;
         X.fillRect(p.x,p.y,gs*z+1,gs*z+1);
+        // Grass blades — small strokes for texture
+        const bseed=(gx*31+gy*17)&255;
+        X.strokeStyle=`rgba(${55+v},${105+v},${38+v},0.5)`;
+        X.lineWidth=0.8*z;
+        for(let b=0;b<3;b++){
+            const bx=p.x+((bseed+b*73)%10)*gs*z/10;
+            const by=p.y+((bseed+b*47)%10)*gs*z/10;
+            const lean=((bseed+b*19)%7-3)*0.6*z;
+            X.beginPath();X.moveTo(bx,by);X.lineTo(bx+lean,by-3*z);X.stroke();
+        }
+        // Light grass highlight blades
+        if(bseed%4===0){
+            X.strokeStyle=`rgba(${90+v},${150+v},${65+v},0.4)`;
+            X.lineWidth=0.6*z;
+            const hx=p.x+((bseed*3)%10)*gs*z/10;
+            const hy=p.y+((bseed*5)%10)*gs*z/10;
+            X.beginPath();X.moveTo(hx,hy);X.lineTo(hx+1.5*z,hy-2.5*z);X.stroke();
+        }
     }
 
     // Pond / water
