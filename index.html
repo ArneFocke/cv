@@ -87,6 +87,15 @@ canvas{display:block;position:fixed;top:0;left:0}
 .complete-banner.show{display:block;animation:mIn 0.5s ease-out}
 .complete-banner h3{font-family:'Press Start 2P',cursive;font-size:8px;color:#ffd43b;margin-bottom:4px}
 .complete-banner p{font-size:11px;color:#c4b08a}
+
+.dl-btn{position:fixed;bottom:16px;right:16px;z-index:150;background:rgba(30,20,10,0.85);border:2px solid #8a6d1b;
+    border-radius:4px;padding:8px 14px;display:flex;align-items:center;gap:8px;cursor:pointer;
+    text-decoration:none;transition:all 0.2s;opacity:0;pointer-events:none}
+.dl-btn.show{opacity:1;pointer-events:auto}
+.dl-btn:hover{background:rgba(50,35,15,0.95);border-color:#ffd43b;transform:translateY(-1px)}
+.dl-btn-icon{font-size:16px}
+.dl-btn-text{font-family:'Press Start 2P',cursive;font-size:7px;color:#ffd43b;line-height:1.4}
+.dl-btn-sub{font-size:9px;color:#c4b08a;font-family:'Inter',sans-serif}
 </style>
 </head>
 <body>
@@ -107,6 +116,7 @@ canvas{display:block;position:fixed;top:0;left:0}
 <div class="modal-overlay" id="modalOverlay"><div class="modal" id="modal"><button class="modal-close" id="modalClose">X</button><div id="modalContent"></div></div></div>
 <div class="achievement" id="achievement"><div class="achievement-icon" id="achieveIcon"></div><div><div class="achievement-text" id="achieveText"></div><div class="achievement-sub" id="achieveSub"></div></div></div>
 <div class="complete-banner" id="completeBanner"><h3>★ DORP VERKEND ★</h3><p>Bedankt!</p></div>
+<a class="dl-btn" id="dlBtn" href="CV.pdf" download="CV Arne Focke.pdf"><span class="dl-btn-icon">📄</span><div><div class="dl-btn-text">DOWNLOAD CV</div><div class="dl-btn-sub">PDF versie</div></div></a>
 
 <script>
 const C=document.getElementById('c'),X=C.getContext('2d');
@@ -131,61 +141,79 @@ function w2s(wx,wy){return{x:wx*camZoom+W/2+camX,y:wy*camZoom+H/2+camY}}
 // ── Town layout ──
 // Buildings arranged around a central square
 const stops=[
-    {id:'profiel',icon:'👤',label:'Profiel',wx:0,wy:-20,w:36,h:30,roof:'#8b5e3c',walls:'#d4b483',roofType:'gable',
+    // ── Town square ──
+    {id:'profiel',icon:'👤',label:'Profiel',wx:0,wy:-30,w:38,h:32,roof:'#8b5e3c',walls:'#d4b483',roofType:'gable',
      content:`<div class="modal-icon">👤</div><h2>Profiel</h2><div class="photo-container"><img src="1684406025859.jpg" alt="Arne Focke"></div><p>Gedreven fullstack developer met 3 jaar professionele ervaring — van functionele analyse tot implementatie op locatie bij klanten. Gespecialiseerd in C#/.NET en moderne frontend frameworks.</p><div class="modal-divider"></div><p>7 jaar retail- en salesmanagement voor sterke communicatie en resultaatgerichte aanpak.</p>`},
-    {id:'school',icon:'🏫',label:'H.M. College',year:'2005–2011',wx:-95,wy:-100,w:42,h:34,roof:'#7a3b3b',walls:'#c9a87c',roofType:'gable',
+    // ── Left side of main street ──
+    {id:'school',icon:'🏫',label:'H.M. College',year:'2005–2011',wx:-75,wy:-80,w:42,h:34,roof:'#7a3b3b',walls:'#c9a87c',roofType:'gable',
      content:`<div class="modal-icon">🏫</div><h2>H.M. College</h2><div class="jaar">2005 — 2011</div><p>ASO Economie Moderne Talen. Brede opleiding met focus op economie en moderne talen.</p>`},
-    {id:'media',icon:'📱',label:'MediaCenter',year:'2014–2017',wx:90,wy:-95,w:34,h:28,roof:'#6b4c8a',walls:'#d4b483',roofType:'gable',
-     content:`<div class="modal-icon">📱</div><h2>MediaCenter</h2><h3>Shop Manager — Proximus</h3><div class="jaar">2014 — 2017</div><ul><li>Aansturen verkoopteam</li><li>Dagelijkse winkeloperaties</li><li>Klantadvies telecom</li><li>Verkoopdoelstellingen & KPI's</li></ul>`},
-    {id:'syntra',icon:'💻',label:'Syntra',year:'2016',wx:-110,wy:15,w:28,h:24,roof:'#8a6b2a',walls:'#c9a87c',roofType:'gable',
+    {id:'syntra',icon:'💻',label:'Syntra',year:'2016',wx:-72,wy:10,w:28,h:24,roof:'#8a6b2a',walls:'#c9a87c',roofType:'gable',
      content:`<div class="modal-icon">💻</div><h2>Syntra Asse</h2><div class="jaar">2016</div><p>Opleiding Webmaster. Eerste stappen in webdevelopment: HTML, CSS en de fundamenten.</p>`},
-    {id:'mac',icon:'🍎',label:'Macsimum',year:'2017–2019',wx:105,wy:20,w:30,h:26,roof:'#5a5a6a',walls:'#d0c4ae',roofType:'gable',
-     content:`<div class="modal-icon">🍎</div><h2>Macsimum</h2><h3>Shop Manager — Apple</h3><div class="jaar">2017 — 2019</div><ul><li>Premium retailomgeving</li><li>Technisch advies Apple</li><li>Personeelsplanning</li><li>After-sales service</li></ul>`},
-    {id:'vetho',icon:'🔧',label:'Vethotools',year:'2019–2021',wx:-80,wy:95,w:32,h:28,roof:'#6d5a3a',walls:'#c4a870',roofType:'gable',
+    {id:'vetho',icon:'🔧',label:'Vethotools',year:'2019–2021',wx:-68,wy:75,w:32,h:28,roof:'#6d5a3a',walls:'#c4a870',roofType:'gable',
      content:`<div class="modal-icon">🔧</div><h2>Vethotools</h2><h3>Regionaal Manager</h3><div class="jaar">2019 — 2021</div><ul><li>Italiaans merk in België</li><li>Prospectie & klantbezoeken</li><li>Technische demo's</li><li>Verkoopcontracten</li></ul>`},
-    {id:'hogent',icon:'🎓',label:'HoGent',year:'2021–2023',wx:80,wy:100,w:40,h:32,roof:'#2a5a8a',walls:'#c9b8a0',roofType:'gable',
+    // ── Right side of main street ──
+    {id:'media',icon:'📱',label:'MediaCenter',year:'2014–2017',wx:75,wy:-72,w:34,h:28,roof:'#6b4c8a',walls:'#d4b483',roofType:'gable',
+     content:`<div class="modal-icon">📱</div><h2>MediaCenter</h2><h3>Shop Manager — Proximus</h3><div class="jaar">2014 — 2017</div><ul><li>Aansturen verkoopteam</li><li>Dagelijkse winkeloperaties</li><li>Klantadvies telecom</li><li>Verkoopdoelstellingen & KPI's</li></ul>`},
+    {id:'mac',icon:'🍎',label:'Macsimum',year:'2017–2019',wx:72,wy:18,w:30,h:26,roof:'#5a5a6a',walls:'#d0c4ae',roofType:'gable',
+     content:`<div class="modal-icon">🍎</div><h2>Macsimum</h2><h3>Shop Manager — Apple</h3><div class="jaar">2017 — 2019</div><ul><li>Premium retailomgeving</li><li>Technisch advies Apple</li><li>Personeelsplanning</li><li>After-sales service</li></ul>`},
+    {id:'hogent',icon:'🎓',label:'HoGent',year:'2021–2023',wx:70,wy:80,w:40,h:32,roof:'#2a5a8a',walls:'#c9b8a0',roofType:'gable',
      content:`<div class="modal-icon">🎓</div><h2>HoGent</h2><h3>Graduaat Programmeren</h3><div class="jaar">2021 — 2023</div><p>C#, databases, web development, software architectuur en agile.</p>`},
-    {id:'kresoft',icon:'🏢',label:'Kresoft',year:'2023–2026',wx:0,wy:110,w:46,h:36,roof:'#2a6a3a',walls:'#d4b483',roofType:'gable',
+    // ── South — biggest building, current job ──
+    {id:'kresoft',icon:'🏢',label:'Kresoft',year:'2023–2026',wx:0,wy:125,w:46,h:36,roof:'#2a6a3a',walls:'#d4b483',roofType:'gable',
      content:`<div class="modal-icon">🏢</div><h2>Kresoft Systems</h2><h3>i-Theses Group</h3><div class="jaar">2023 — 2026</div><p>Fullstack Developer</p><ul><li>Functionele & technische analyse</li><li>Fullstack ontwikkeling</li><li>Database & API-integraties</li><li>Implementatie op werksites</li><li>Agile/Scrum</li></ul>`},
-    {id:'skills',icon:'⚡',label:'Skills',wx:-145,wy:-55,w:20,h:20,roof:'#6d5a3a',walls:'#b8a070',roofType:'windmill',
+    // ── Outskirts ──
+    {id:'skills',icon:'⚡',label:'Skills',wx:-135,wy:-45,w:20,h:20,roof:'#6d5a3a',walls:'#b8a070',roofType:'windmill',
      content:`<div class="modal-icon">⚡</div><h2>Skills</h2><div><span class="skill-tag">C#</span><span class="skill-tag">ASP.NET</span><span class="skill-tag">LINQ</span><span class="skill-tag">Angular</span><span class="skill-tag">React</span><span class="skill-tag">TypeScript</span><span class="skill-tag">Next.js</span><span class="skill-tag">MSSQL</span><span class="skill-tag">Dapper</span><span class="skill-tag">MediatR</span><span class="skill-tag">CQRS</span><span class="skill-tag">SOLID</span><span class="skill-tag">xUnit</span><span class="skill-tag">Jest</span><span class="skill-tag">REST</span><span class="skill-tag">gRPC</span><span class="skill-tag">Git</span><span class="skill-tag">Azure</span><span class="skill-tag">Scrum</span></div>`},
-    {id:'contact',icon:'📬',label:'Contact',wx:140,wy:-50,w:26,h:22,roof:'#8a3a3a',walls:'#c9a87c',roofType:'gable',
+    {id:'contact',icon:'📬',label:'Contact',wx:125,wy:-20,w:26,h:22,roof:'#8a3a3a',walls:'#c9a87c',roofType:'gable',
      content:`<div class="modal-icon">📬</div><h2>Contact</h2><p>📞 0498/34.73.94</p><p>✉️ <a class="contact-link" href="mailto:Arne.focke@gmail.com">Arne.focke@gmail.com</a></p><div class="modal-divider"></div><h3>Talen</h3><ul><li>🇧🇪 Nederlands — moedertaal</li><li>🇬🇧 Engels — zeer goed</li><li>🇫🇷 Frans — goed</li><li>🇩🇪 Duits — basis</li></ul>`}
 ];
 
-// Paths connecting buildings — village ring road + spurs
+// Paths — village streets
 const paths=[];
-// Each path: start, end, control-point offset (for bezier curve)
 function addPath(ax,ay,bx,by,cx,cy){
-    // cx,cy = control point offset from midpoint (for curve)
     const mx=(ax+bx)/2+(cx||0), my=(ay+by)/2+(cy||0);
     paths.push({x1:ax,y1:ay,x2:bx,y2:by,cx:mx,cy:my});
 }
-// Main ring road connecting outer buildings (clockwise from top-left)
-addPath(-95,-100,90,-95,0,20);        // school → media (top arc)
-addPath(90,-95,140,-50,20,-10);       // media → contact
-addPath(140,-50,105,20,15,10);        // contact → macsimum
-addPath(105,20,80,100,20,5);          // macsimum → hogent
-addPath(80,100,0,110,-10,12);         // hogent → kresoft
-addPath(0,110,-80,95,10,12);          // kresoft → vetho
-addPath(-80,95,-110,15,-18,8);        // vetho → syntra
-addPath(-110,15,-145,-55,-15,-5);     // syntra → skills
-addPath(-145,-55,-95,-100,-12,10);    // skills → school
-// Spurs to center (profiel + fountain)
-addPath(0,-20,0,25,8,0);             // profiel → fountain (tiny wobble)
-addPath(-95,-100,0,-20,15,10);       // school → profiel
-addPath(90,-95,0,-20,-12,8);         // media → profiel
+// Main street (north to south through village)
+addPath(0,-80,0,-30,5,0);            // top → profiel
+addPath(0,-30,0,22,-5,0);            // profiel → fountain
+addPath(0,22,0,125,7,10);            // fountain → kresoft
+// Left side lane
+addPath(-75,-80,-72,10,-10,6);       // school → syntra
+addPath(-72,10,-68,75,8,6);          // syntra → vetho
+// Right side lane
+addPath(75,-72,72,18,6,6);           // media → macsimum
+addPath(72,18,70,80,-6,6);           // macsimum → hogent
+// Cross streets connecting left-right
+addPath(-75,-80,75,-72,0,12);        // school ↔ media (top)
+addPath(-72,10,72,18,0,-10);         // syntra ↔ macsimum (mid)
+addPath(-68,75,70,80,0,10);          // vetho ↔ hogent (lower)
+// Outskirt paths
+addPath(-135,-45,-75,-80,-12,10);    // windmill → school
+addPath(125,-20,75,-72,12,12);       // contact → media
 
-// Trees
+// Trees — surrounding the village, not inside it
 const trees=[];
-const treeZones=[[-180,-140,30],[-170,80,25],[160,80,25],[170,-110,20],[-50,-160,30],[50,-155,25],
-    [-170,-10,15],[165,60,15],[-30,160,25],[40,155,20],[-160,130,20],[155,135,18],
-    [-140,155,15],[140,150,15],[0,-155,20],[-200,0,20],[190,0,18],[-180,60,15],[175,-30,15]];
+const treeZones=[
+    // Dense forest edges around village
+    [-150,-80,20],[-150,30,18],[-140,90,22],[-130,140,15],
+    [140,-70,18],[145,30,15],[135,90,20],[130,140,15],
+    [-80,-120,20],[0,-110,15],[80,-115,18],
+    [-60,140,18],[0,150,12],[60,145,15],
+    // Scattered outskirt trees
+    [-170,0,10],[165,0,10],[-100,120,10],[110,110,10],
+    [0,-140,12],[-170,-50,8],[170,-40,8]
+];
 treeZones.forEach(([tx,ty,count])=>{
     for(let i=0;i<count;i++){
-        const a=rng()*Math.PI*2,d=rng()*35;
+        const a=rng()*Math.PI*2,d=rng()*30;
         const x=tx+Math.cos(a)*d,y=ty+Math.sin(a)*d;
-        let ok=true;stops.forEach(s=>{if(Math.hypot(x-s.wx,y-s.wy)<30)ok=false});
+        let ok=true;stops.forEach(s=>{if(Math.hypot(x-s.wx,y-s.wy)<28)ok=false});
+        paths.forEach(p=>{
+            // keep trees away from paths
+            const pmx=(p.x1+p.x2)/2,pmy=(p.y1+p.y2)/2;
+            if(Math.hypot(x-pmx,y-pmy)<18)ok=false;
+        });
         if(ok)trees.push({x,y,sz:3+rng()*4,hue:90+rng()*40,bright:28+rng()*12});
     }
 });
@@ -199,18 +227,103 @@ const flowers=[];
 for(let i=0;i<80;i++){const x=-180+rng()*360,y=-170+rng()*350;let ok=true;stops.forEach(s=>{if(Math.hypot(x-s.wx,y-s.wy)<25)ok=false});
     if(ok)flowers.push({x,y,c:['#ff6b6b','#ffd43b','#cc5de8','#fff','#ff8787','#ffaa55'][rng()*6|0],sz:1+rng()*1.2})}
 
-// Farm fields (top-right area)
+// Farm fields (east of village)
 const farmRows=[];
-for(let fy=0;fy<12;fy++)for(let fx=0;fx<8;fx++){farmRows.push({x:125+fx*6,y:-165+fy*7})}
+for(let fy=0;fy<10;fy++)for(let fx=0;fx<7;fx++){farmRows.push({x:130+fx*6,y:-20+fy*7})}
 
-// Water (left edge — pond)
-const pondCx=-165,pondCy=35,pondR=30;
+// Water (west — village pond near windmill)
+const pondCx=-115,pondCy=25,pondR=22;
 
 // Fence posts along farm
 const fencePosts=[];
-for(let i=0;i<13;i++)fencePosts.push({x:120,y:-170+i*7});
-for(let i=0;i<9;i++)fencePosts.push({x:120+i*6,y:-170});
-for(let i=0;i<9;i++)fencePosts.push({x:120+i*6,y:-170+12*7});
+for(let i=0;i<11;i++)fencePosts.push({x:126,y:-23+i*7});
+for(let i=0;i<8;i++)fencePosts.push({x:126+i*6,y:-23});
+for(let i=0;i<8;i++)fencePosts.push({x:126+i*6,y:-23+10*7});
+
+// Villagers walking on paths
+const villagers=[];
+const vColors=['#c44','#48a','#a84','#6a6','#a6a','#ca4'];
+for(let i=0;i<6;i++){
+    const pi=i%paths.length;
+    villagers.push({pathIdx:pi,t:rng(),speed:0.0002+rng()*0.0003,dir:rng()>0.5?1:-1,
+        color:vColors[i],hat:['#8a5030','#5a3a1a','#aa4040','#3a6a3a','#4a4a8a','#8a6a2a'][i]});
+}
+
+// Chickens near farm
+const chickens=[];
+for(let i=0;i<5;i++){
+    chickens.push({x:130+rng()*30,y:-10+rng()*50,tx:130+rng()*30,ty:-10+rng()*50,
+        timer:rng()*3000,peck:false,color:rng()>0.5?'#fff':'#c8a050'});
+}
+
+// Butterflies
+const butterflies=[];
+for(let i=0;i<8;i++){
+    butterflies.push({x:-100+rng()*200,y:-80+rng()*180,vx:(rng()-0.5)*0.02,vy:(rng()-0.5)*0.02,
+        color:['#ff6b9d','#ffd43b','#74b9ff','#fff','#a29bfe','#fd79a8'][rng()*6|0],phase:rng()*Math.PI*2});
+}
+
+// Ducks on pond
+const ducks=[];
+for(let i=0;i<3;i++){
+    const a=rng()*Math.PI*2;
+    ducks.push({angle:a,radius:10+rng()*12,speed:0.0003+rng()*0.0002,dir:rng()>0.5?1:-1});
+}
+
+// Barrels & crates near buildings
+const props=[];
+stops.forEach(s=>{
+    if(s.roofType==='windmill')return;
+    for(let i=0;i<2;i++){
+        const side=i===0?-1:1;
+        const px=s.wx+side*(s.w/2+3+rng()*5),py=s.wy+s.h*0.2+rng()*5;
+        props.push({x:px,y:py,type:rng()>0.5?'barrel':'crate'});
+    }
+});
+
+// Lanterns along paths (at path midpoints)
+const lanterns=[];
+paths.forEach((p,i)=>{
+    if(i%2===0){lanterns.push({x:p.cx,y:p.cy})}
+});
+
+// Garden patches next to some buildings
+const gardens=[];
+[1,3,5,6].forEach(si=>{
+    const s=stops[si];
+    const gx=s.wx+(rng()>0.5?1:-1)*(s.w/2+8),gy=s.wy+rng()*10-5;
+    const rows=[];
+    for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+        rows.push({x:gx-4+c*4,y:gy-4+r*4,type:['carrot','cabbage','tomato'][((r+c)%3)]});
+    }
+    gardens.push({x:gx,y:gy,rows});
+});
+
+// Benches near fountain
+const benches=[{x:-12,y:28,rot:0},{x:12,y:28,rot:0},{x:0,y:35,rot:0}];
+
+// Well (east side of square)
+const well={x:25,y:8};
+
+// Sleeping cats
+const cats=[];
+[0,4,7].forEach(si=>{
+    const s=stops[si];
+    cats.push({x:s.wx+s.w/2*0.6,y:s.wy+s.h*0.3,color:['#e8a040','#888','#333'][cats.length%3],phase:rng()*Math.PI*2});
+});
+
+// Wood piles
+const woodPiles=[];
+[2,6].forEach(si=>{
+    const s=stops[si];
+    woodPiles.push({x:s.wx-s.w/2-6,y:s.wy+s.h*0.25});
+});
+
+// Market stalls near square
+const stalls=[
+    {x:-22,y:42,color:'#c44',goods:'🍎🍐🍇'},
+    {x:22,y:45,color:'#48a',goods:'🧀🥖🍯'}
+];
 
 // State
 const visited=new Set();let hoverIdx=-1,started=false,time=0;
@@ -229,7 +342,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){overlay.classList.r
 function openModal(i){mc.innerHTML=stops[i].content;overlay.classList.add('active');sndOpen();if(!visited.has(stops[i].id)){visited.add(stops[i].id);updateProgress();showAch(stops[i].icon,stops[i].label+' ONTDEKT!',visited.size+'/'+stops.length+' verkend')}}
 
 const introEl=document.getElementById('intro');
-function startExp(){if(started)return;started=true;initAudio();introEl.classList.add('hidden');sndOpen();['header','progress','hintEl','ctrlEl'].forEach(id=>document.getElementById(id).style.opacity='1')}
+function startExp(){if(started)return;started=true;initAudio();introEl.classList.add('hidden');sndOpen();['header','progress','hintEl','ctrlEl'].forEach(id=>document.getElementById(id).style.opacity='1');document.getElementById('dlBtn').classList.add('show')}
 document.getElementById('introBtn').addEventListener('click',startExp);
 document.addEventListener('keydown',e=>{if(!started&&(e.key==='Enter'||e.key===' '))startExp()});
 
@@ -262,7 +375,7 @@ function render(){
     X.fillStyle='#4a8035';X.fillRect(0,0,W,H);
 
     // Grass texture — covers entire visible area dynamically
-    const gs=12;
+    const gs=14;
     const visL=Math.floor((-camX-W/2)/z/gs)*gs-gs;
     const visR=Math.ceil((-camX+W/2)/z/gs)*gs+gs;
     const visT=Math.floor((-camY-H/2)/z/gs)*gs-gs;
@@ -273,23 +386,15 @@ function render(){
         const v=((gx*7+gy*13)%5)*2;
         X.fillStyle=`rgb(${68+v},${120+v},${48+v})`;
         X.fillRect(p.x,p.y,gs*z+1,gs*z+1);
-        // Grass blades — small strokes for texture
+        // Light speckle — cheap texture, no strokes
         const bseed=(gx*31+gy*17)&255;
-        X.strokeStyle=`rgba(${55+v},${105+v},${38+v},0.5)`;
-        X.lineWidth=0.8*z;
-        for(let b=0;b<3;b++){
-            const bx=p.x+((bseed+b*73)%10)*gs*z/10;
-            const by=p.y+((bseed+b*47)%10)*gs*z/10;
-            const lean=((bseed+b*19)%7-3)*0.6*z;
-            X.beginPath();X.moveTo(bx,by);X.lineTo(bx+lean,by-3*z);X.stroke();
+        if(bseed%3===0){
+            X.fillStyle=`rgba(${80+v},${140+v},${55+v},0.3)`;
+            X.fillRect(p.x+((bseed*3)%10)*gs*z/10,p.y+((bseed*5)%10)*gs*z/10,2*z,2*z);
         }
-        // Light grass highlight blades
-        if(bseed%4===0){
-            X.strokeStyle=`rgba(${90+v},${150+v},${65+v},0.4)`;
-            X.lineWidth=0.6*z;
-            const hx=p.x+((bseed*3)%10)*gs*z/10;
-            const hy=p.y+((bseed*5)%10)*gs*z/10;
-            X.beginPath();X.moveTo(hx,hy);X.lineTo(hx+1.5*z,hy-2.5*z);X.stroke();
+        if(bseed%5===0){
+            X.fillStyle=`rgba(${55+v},${105+v},${38+v},0.25)`;
+            X.fillRect(p.x+((bseed*7)%10)*gs*z/10,p.y+((bseed*2)%10)*gs*z/10,1.5*z,1.5*z);
         }
     }
 
@@ -310,8 +415,8 @@ function render(){
 
     // Farm fields
     X.fillStyle='#8a7040';
-    const f1=w2s(120,-170),f2=w2s(172,-170+12*7);
-    X.fillRect(f1.x,f1.y,52*z,84*z);
+    const f1=w2s(126,-23),f2=w2s(168,-23+10*7);
+    X.fillRect(f1.x,f1.y,42*z,70*z);
     // Crop rows
     farmRows.forEach(f=>{
         const p=w2s(f.x,f.y);
@@ -336,12 +441,12 @@ function render(){
     });
 
     // Central town square (dirt circle)
-    const cp=w2s(0,25);
-    X.fillStyle='#c0a860';X.beginPath();X.arc(cp.x,cp.y,22*z,0,Math.PI*2);X.fill();
-    X.fillStyle='#b09850';X.beginPath();X.arc(cp.x,cp.y,20*z,0,Math.PI*2);X.fill();
+    const cp=w2s(0,20);
+    X.fillStyle='#c0a860';X.beginPath();X.arc(cp.x,cp.y,28*z,0,Math.PI*2);X.fill();
+    X.fillStyle='#b09850';X.beginPath();X.arc(cp.x,cp.y,26*z,0,Math.PI*2);X.fill();
 
     // Fountain in center
-    const fp=w2s(0,25);
+    const fp=w2s(0,20);
     // Base
     X.fillStyle='#8a8a8a';X.beginPath();X.ellipse(fp.x,fp.y,10*z,7*z,0,0,Math.PI*2);X.fill();
     X.fillStyle='#9a9a9a';X.beginPath();X.ellipse(fp.x,fp.y,8*z,5.5*z,0,0,Math.PI*2);X.fill();
@@ -368,22 +473,148 @@ function render(){
         X.fillStyle=f.c;X.beginPath();X.arc(p.x+0.4*z,p.y-0.5*z,f.sz*z,0,Math.PI*2);X.fill();
     });
 
+    // Garden patches (on ground layer)
+    gardens.forEach(g=>{
+        // Dirt patch
+        const gp=w2s(g.x,g.y);
+        X.fillStyle='#7a6030';X.fillRect(gp.x-7*z,gp.y-7*z,14*z,14*z);
+        X.strokeStyle='#5a4020';X.lineWidth=0.5*z;X.strokeRect(gp.x-7*z,gp.y-7*z,14*z,14*z);
+        g.rows.forEach(r=>{
+            const rp=w2s(r.x,r.y);
+            const grow=Math.sin(time/3000+r.x+r.y)>-0.3;
+            if(r.type==='carrot'){X.fillStyle=grow?'#4a8a20':'#6a7a30';X.fillRect(rp.x,rp.y,2*z,2.5*z)}
+            else if(r.type==='cabbage'){X.fillStyle=grow?'#3a8a3a':'#5a7a40';X.beginPath();X.arc(rp.x+1*z,rp.y+1*z,1.5*z,0,Math.PI*2);X.fill()}
+            else{X.fillStyle=grow?'#cc3030':'#8a5a30';X.beginPath();X.arc(rp.x+1*z,rp.y+0.5*z,1.2*z,0,Math.PI*2);X.fill()}
+        });
+    });
+
+    // Benches near fountain
+    benches.forEach(b=>{
+        const bp=w2s(b.x,b.y);
+        // Legs
+        X.fillStyle='#5a4030';
+        X.fillRect(bp.x-4*z,bp.y,1*z,2.5*z);X.fillRect(bp.x+3*z,bp.y,1*z,2.5*z);
+        // Seat
+        X.fillStyle='#8a6a40';X.fillRect(bp.x-4.5*z,bp.y-0.5*z,9*z,1.5*z);
+        // Back
+        X.fillStyle='#7a5a35';X.fillRect(bp.x-4.5*z,bp.y-2.5*z,9*z,1*z);
+    });
+
+    // Well
+    const wp=w2s(well.x,well.y);
+    // Base circle
+    X.fillStyle='#8a8a8a';X.beginPath();X.arc(wp.x,wp.y,5*z,0,Math.PI*2);X.fill();
+    X.fillStyle='#7a7a7a';X.beginPath();X.arc(wp.x,wp.y,4*z,0,Math.PI*2);X.fill();
+    X.fillStyle='#4a7abd';X.beginPath();X.arc(wp.x,wp.y,3*z,0,Math.PI*2);X.fill();
+    // Posts
+    X.fillStyle='#5a4030';X.fillRect(wp.x-4.5*z,wp.y-8*z,1.2*z,8*z);X.fillRect(wp.x+3.3*z,wp.y-8*z,1.2*z,8*z);
+    // Cross beam
+    X.fillStyle='#6a5040';X.fillRect(wp.x-4.5*z,wp.y-8.5*z,9*z,1.5*z);
+    // Bucket
+    const bucketY=wp.y-4*z+Math.sin(time/1500)*1.5*z;
+    X.fillStyle='#8a7050';X.fillRect(wp.x-1.2*z,bucketY,2.4*z,2*z);
+    // Rope
+    X.strokeStyle='#a09070';X.lineWidth=0.5*z;X.beginPath();X.moveTo(wp.x,wp.y-8*z);X.lineTo(wp.x,bucketY);X.stroke();
+
+    // Market stalls
+    stalls.forEach(st=>{
+        const sp=w2s(st.x,st.y);
+        // Table
+        X.fillStyle='#8a6a40';X.fillRect(sp.x-7*z,sp.y-1*z,14*z,3*z);
+        // Legs
+        X.fillStyle='#5a4030';
+        X.fillRect(sp.x-6.5*z,sp.y+2*z,1*z,3*z);X.fillRect(sp.x+5.5*z,sp.y+2*z,1*z,3*z);
+        // Canopy
+        X.fillStyle=st.color;X.fillRect(sp.x-8*z,sp.y-6*z,16*z,5*z);
+        X.fillStyle='rgba(0,0,0,0.1)';X.fillRect(sp.x-8*z,sp.y-2*z,16*z,1*z);
+        // Canopy poles
+        X.fillStyle='#5a4030';X.fillRect(sp.x-7.5*z,sp.y-6*z,1*z,8*z);X.fillRect(sp.x+6.5*z,sp.y-6*z,1*z,8*z);
+        // Goods
+        X.font=`${4*z}px serif`;X.textAlign='center';X.fillText(st.goods,sp.x,sp.y+1*z);
+    });
+
+    // Update & draw villagers on paths
+    villagers.forEach(v=>{
+        v.t+=v.speed*v.dir;
+        if(v.t>1){v.t=1;v.dir=-1;v.pathIdx=(v.pathIdx+1)%paths.length}
+        if(v.t<0){v.t=0;v.dir=1;v.pathIdx=(v.pathIdx+1)%paths.length}
+    });
+
+    // Update chickens
+    chickens.forEach(ch=>{
+        ch.timer-=16;
+        if(ch.timer<=0){ch.tx=125+rng()*35;ch.ty=-5+rng()*50;ch.timer=2000+rng()*3000;ch.peck=rng()>0.5}
+        ch.x+=(ch.tx-ch.x)*0.01;ch.y+=(ch.ty-ch.y)*0.01;
+    });
+
+    // Update butterflies
+    butterflies.forEach(bf=>{
+        bf.x+=bf.vx+Math.sin(time/1500+bf.phase)*0.01;
+        bf.y+=bf.vy+Math.cos(time/1200+bf.phase)*0.01;
+        if(bf.x<-140)bf.vx=Math.abs(bf.vx);if(bf.x>140)bf.vx=-Math.abs(bf.vx);
+        if(bf.y<-120)bf.vy=Math.abs(bf.vy);if(bf.y>140)bf.vy=-Math.abs(bf.vy);
+    });
+
     // Y-sort entities
     const ents=[];
     stops.forEach((s,i)=>ents.push({type:'bldg',idx:i,y:s.wy+s.h/2}));
     trees.forEach((t,i)=>ents.push({type:'tree',idx:i,y:t.y+t.sz}));
     bushes.forEach((b,i)=>ents.push({type:'bush',idx:i,y:b.y+b.sz}));
+    props.forEach((pr,i)=>ents.push({type:'prop',idx:i,y:pr.y}));
+    villagers.forEach((v,i)=>{
+        const pa=paths[v.pathIdx],t=v.t,mt=1-t;
+        const vx=mt*mt*pa.x1+2*mt*t*pa.cx+t*t*pa.x2;
+        const vy=mt*mt*pa.y1+2*mt*t*pa.cy+t*t*pa.y2;
+        ents.push({type:'villager',idx:i,y:vy,wx:vx,wy:vy});
+    });
+    chickens.forEach((ch,i)=>ents.push({type:'chicken',idx:i,y:ch.y}));
+    ducks.forEach((dk,i)=>{
+        dk.angle+=dk.speed*dk.dir;
+        const dx=pondCx+Math.cos(dk.angle)*dk.radius,dy=pondCy+Math.sin(dk.angle)*dk.radius*0.65;
+        ents.push({type:'duck',idx:i,y:dy,wx:dx,wy:dy});
+    });
+    butterflies.forEach((bf,i)=>ents.push({type:'butterfly',idx:i,y:bf.y}));
+    cats.forEach((c,i)=>ents.push({type:'cat',idx:i,y:c.y}));
+    woodPiles.forEach((w,i)=>ents.push({type:'wood',idx:i,y:w.y}));
+    stalls.forEach((st,i)=>ents.push({type:'stall',idx:i,y:st.y+3}));
     ents.sort((a,b)=>a.y-b.y);
 
     ents.forEach(e=>{
         if(e.type==='bldg')drawBuilding(e.idx);
         else if(e.type==='tree')drawTree(trees[e.idx]);
         else if(e.type==='bush')drawBush(bushes[e.idx]);
+        else if(e.type==='prop')drawProp(props[e.idx]);
+        else if(e.type==='villager')drawVillager(e);
+        else if(e.type==='chicken')drawChicken(chickens[e.idx]);
+        else if(e.type==='duck')drawDuck(e);
+        else if(e.type==='butterfly')drawButterfly(butterflies[e.idx]);
+        else if(e.type==='cat')drawCat(cats[e.idx]);
+        else if(e.type==='wood')drawWoodPile(woodPiles[e.idx]);
     });
 
-    // Vignette
+    // Lantern glow (drawn on top for light effect)
+    lanterns.forEach(l=>{
+        const lp=w2s(l.x,l.y);
+        // Post
+        X.fillStyle='#5a4030';X.fillRect(lp.x-0.8*z,lp.y-5*z,1.6*z,5*z);
+        // Lamp
+        X.fillStyle='#ffd43b';X.beginPath();X.arc(lp.x,lp.y-5.5*z,1.8*z,0,Math.PI*2);X.fill();
+        // Glow
+        const flicker=0.12+Math.sin(time/300+l.x)*0.04;
+        const gg=X.createRadialGradient(lp.x,lp.y-5*z,0,lp.x,lp.y-5*z,12*z);
+        gg.addColorStop(0,`rgba(255,212,59,${flicker})`);gg.addColorStop(1,'rgba(255,212,59,0)');
+        X.fillStyle=gg;X.beginPath();X.arc(lp.x,lp.y-5*z,12*z,0,Math.PI*2);X.fill();
+    });
+
+    // Warm ambient glow over village center
+    const vc=w2s(0,20);
+    const wglow=X.createRadialGradient(vc.x,vc.y,0,vc.x,vc.y,120*z);
+    wglow.addColorStop(0,'rgba(255,200,100,0.06)');wglow.addColorStop(0.5,'rgba(255,180,80,0.03)');wglow.addColorStop(1,'rgba(0,0,0,0)');
+    X.fillStyle=wglow;X.fillRect(0,0,W,H);
+
+    // Vignette (warm tint)
     const vg=X.createRadialGradient(W/2,H/2,W*.25,W/2,H/2,W*.65);
-    vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,0.25)');
+    vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(15,8,0,0.3)');
     X.fillStyle=vg;X.fillRect(0,0,W,H);
 
     requestAnimationFrame(render);
@@ -584,6 +815,136 @@ function drawBush(b){
     X.beginPath();X.ellipse(p.x,p.y,b.sz*z,b.sz*z*0.65,0,0,Math.PI*2);X.fill();
     X.fillStyle=`hsl(${b.hue},50%,38%)`;
     X.beginPath();X.ellipse(p.x-1*z,p.y-0.5*z,b.sz*z*0.7,b.sz*z*0.45,0,0,Math.PI*2);X.fill();
+}
+
+function drawCat(c){
+    const z=camZoom,p=w2s(c.x,c.y);
+    if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)return;
+    const breathe=Math.sin(time/800+c.phase)*0.3*z;
+    // Body (curled up sleeping)
+    X.fillStyle=c.color;X.beginPath();X.ellipse(p.x,p.y+breathe,3*z,2*z,0,0,Math.PI*2);X.fill();
+    // Head
+    X.beginPath();X.arc(p.x+2.5*z,p.y-0.5*z+breathe,1.5*z,0,Math.PI*2);X.fill();
+    // Ears
+    X.beginPath();X.moveTo(p.x+1.8*z,p.y-1.8*z+breathe);X.lineTo(p.x+2.2*z,p.y-3*z+breathe);X.lineTo(p.x+2.8*z,p.y-1.8*z+breathe);X.fill();
+    X.beginPath();X.moveTo(p.x+2.8*z,p.y-1.8*z+breathe);X.lineTo(p.x+3.2*z,p.y-3*z+breathe);X.lineTo(p.x+3.6*z,p.y-1.6*z+breathe);X.fill();
+    // Tail
+    X.strokeStyle=c.color;X.lineWidth=1.2*z;X.beginPath();
+    X.moveTo(p.x-3*z,p.y+breathe);X.quadraticCurveTo(p.x-4.5*z,p.y-2*z+breathe,p.x-3.5*z,p.y-2.5*z+breathe);X.stroke();
+    // Zzz
+    const zFloat=Math.sin(time/600+c.phase)*2*z;
+    X.font=`${3*z}px 'Press Start 2P'`;X.fillStyle='rgba(255,255,255,0.3)';X.textAlign='center';
+    X.fillText('z',p.x+4*z,p.y-4*z+zFloat);
+    X.font=`${2*z}px 'Press Start 2P'`;X.fillText('z',p.x+5.5*z,p.y-6*z+zFloat*0.7);
+}
+
+function drawWoodPile(w){
+    const z=camZoom,p=w2s(w.x,w.y);
+    if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)return;
+    // Stack of logs
+    for(let row=0;row<3;row++){
+        const count=4-row;
+        for(let i=0;i<count;i++){
+            const lx=p.x+(-count/2+i+0.5)*2.5*z;
+            const ly=p.y-row*2.2*z;
+            // Log end (circle)
+            X.fillStyle=row%2===0?'#7a5a30':'#6a4a25';
+            X.beginPath();X.arc(lx,ly,1.3*z,0,Math.PI*2);X.fill();
+            // Ring detail
+            X.strokeStyle='#5a3a18';X.lineWidth=0.3*z;X.beginPath();X.arc(lx,ly,0.7*z,0,Math.PI*2);X.stroke();
+        }
+    }
+}
+
+function drawProp(pr){
+    const z=camZoom,p=w2s(pr.x,pr.y);
+    if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)return;
+    if(pr.type==='barrel'){
+        // Shadow
+        X.fillStyle='rgba(0,0,0,0.1)';X.beginPath();X.ellipse(p.x+1*z,p.y+2*z,3*z,1.5*z,0,0,Math.PI*2);X.fill();
+        // Barrel body
+        X.fillStyle='#7a5a30';X.fillRect(p.x-2.5*z,p.y-4*z,5*z,5*z);
+        // Barrel bands
+        X.fillStyle='#5a4020';X.fillRect(p.x-2.8*z,p.y-3.5*z,5.6*z,1*z);
+        X.fillRect(p.x-2.8*z,p.y-1*z,5.6*z,1*z);
+        // Top ellipse
+        X.fillStyle='#8a6a3a';X.beginPath();X.ellipse(p.x,p.y-4*z,2.5*z,1.2*z,0,0,Math.PI*2);X.fill();
+    } else {
+        // Shadow
+        X.fillStyle='rgba(0,0,0,0.1)';X.fillRect(p.x-1.5*z+1*z,p.y-1*z,4*z,3*z);
+        // Crate
+        X.fillStyle='#9a7a4a';X.fillRect(p.x-2*z,p.y-3*z,4*z,3.5*z);
+        X.strokeStyle='#6a5a30';X.lineWidth=0.5*z;X.strokeRect(p.x-2*z,p.y-3*z,4*z,3.5*z);
+        // Cross planks
+        X.beginPath();X.moveTo(p.x-2*z,p.y-3*z);X.lineTo(p.x+2*z,p.y+0.5*z);
+        X.moveTo(p.x+2*z,p.y-3*z);X.lineTo(p.x-2*z,p.y+0.5*z);X.stroke();
+    }
+}
+
+function drawVillager(e){
+    const z=camZoom,p=w2s(e.wx,e.wy);
+    const v=villagers[e.idx];
+    const bob=Math.sin(time/150+e.idx*2)*0.8*z;
+    // Shadow
+    X.fillStyle='rgba(0,0,0,0.12)';X.beginPath();X.ellipse(p.x,p.y+1*z,2.5*z,1*z,0,0,Math.PI*2);X.fill();
+    // Body
+    X.fillStyle=v.color;X.fillRect(p.x-1.5*z,p.y-3*z+bob,3*z,3.5*z);
+    // Head
+    X.fillStyle='#f0c8a0';X.beginPath();X.arc(p.x,p.y-4.5*z+bob,2*z,0,Math.PI*2);X.fill();
+    // Hat
+    X.fillStyle=v.hat;X.fillRect(p.x-2.2*z,p.y-6.5*z+bob,4.4*z,2*z);
+    // Eyes
+    X.fillStyle='#333';
+    X.fillRect(p.x-1*z,p.y-4.8*z+bob,0.7*z,0.7*z);
+    X.fillRect(p.x+0.3*z,p.y-4.8*z+bob,0.7*z,0.7*z);
+}
+
+function drawChicken(ch){
+    const z=camZoom,p=w2s(ch.x,ch.y);
+    if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)return;
+    const peck=ch.peck?Math.sin(time/200)*1.5*z:0;
+    // Shadow
+    X.fillStyle='rgba(0,0,0,0.08)';X.beginPath();X.ellipse(p.x,p.y+1*z,2*z,0.8*z,0,0,Math.PI*2);X.fill();
+    // Body
+    X.fillStyle=ch.color;X.beginPath();X.ellipse(p.x,p.y-1*z,2.2*z,1.5*z,0,0,Math.PI*2);X.fill();
+    // Head
+    X.fillStyle=ch.color;X.beginPath();X.arc(p.x+1.5*z,p.y-2*z+peck,1*z,0,Math.PI*2);X.fill();
+    // Beak
+    X.fillStyle='#e8a020';X.beginPath();X.moveTo(p.x+2.5*z,p.y-2*z+peck);X.lineTo(p.x+3.5*z,p.y-1.8*z+peck);X.lineTo(p.x+2.5*z,p.y-1.5*z+peck);X.fill();
+    // Eye
+    X.fillStyle='#222';X.beginPath();X.arc(p.x+1.8*z,p.y-2.3*z+peck,0.35*z,0,Math.PI*2);X.fill();
+    // Comb
+    X.fillStyle='#d44';X.beginPath();X.arc(p.x+1.5*z,p.y-3*z+peck,0.6*z,0,Math.PI*2);X.fill();
+}
+
+function drawDuck(e){
+    const z=camZoom,p=w2s(e.wx,e.wy);
+    const dk=ducks[e.idx];
+    const bob=Math.sin(time/400+e.idx)*0.5*z;
+    // Water ripple
+    X.strokeStyle='rgba(255,255,255,0.15)';X.lineWidth=0.5*z;
+    X.beginPath();X.ellipse(p.x,p.y+1*z,3*z,1.2*z,0,0,Math.PI*2);X.stroke();
+    // Body
+    X.fillStyle='#e8d060';X.beginPath();X.ellipse(p.x,p.y+bob,2.5*z,1.5*z,0,0,Math.PI*2);X.fill();
+    // Head
+    X.fillStyle='#60a030';X.beginPath();X.arc(p.x+1.5*z,p.y-1.5*z+bob,1.2*z,0,Math.PI*2);X.fill();
+    // Beak
+    X.fillStyle='#e8a020';X.beginPath();X.moveTo(p.x+2.7*z,p.y-1.5*z+bob);X.lineTo(p.x+3.8*z,p.y-1.2*z+bob);X.lineTo(p.x+2.7*z,p.y-1*z+bob);X.fill();
+    // Eye
+    X.fillStyle='#222';X.beginPath();X.arc(p.x+1.8*z,p.y-1.8*z+bob,0.3*z,0,Math.PI*2);X.fill();
+}
+
+function drawButterfly(bf){
+    const z=camZoom,p=w2s(bf.x,bf.y);
+    if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)return;
+    const wingFlap=Math.sin(time/80+bf.phase)*1.5*z;
+    X.fillStyle=bf.color;X.globalAlpha=0.7;
+    // Left wing
+    X.beginPath();X.ellipse(p.x-wingFlap,p.y,1.5*z,1*z,0,0,Math.PI*2);X.fill();
+    // Right wing
+    X.beginPath();X.ellipse(p.x+wingFlap,p.y,1.5*z,1*z,0,0,Math.PI*2);X.fill();
+    // Body
+    X.globalAlpha=1;X.fillStyle='#333';X.fillRect(p.x-0.3*z,p.y-1*z,0.6*z,2*z);
 }
 
 function lighten(hex,amt){
