@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arne Focke — Interactive CV</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700;800&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#4a8035;overflow:hidden;font-family:'Inter',sans-serif;color:#fff;height:100vh;user-select:none}
+canvas{display:block;position:fixed;top:0;left:0}
+
+.header{position:fixed;top:0;left:0;right:0;z-index:100;text-align:center;padding:12px 20px 20px;
+    background:linear-gradient(180deg,rgba(0,0,0,0.45),rgba(0,0,0,0.15) 70%,transparent);pointer-events:none}
+.header h1{font-family:'Press Start 2P',cursive;font-size:14px;color:#ffd43b;text-shadow:0 2px 0 #8a6d1b,0 0 10px rgba(255,212,59,0.3);margin-bottom:4px}
+.header .sub{font-size:10px;color:rgba(255,255,255,0.6);letter-spacing:2px;text-transform:uppercase;font-weight:600}
+
+.progress{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:5px;
+    background:rgba(30,20,10,0.8);border:2px solid #8a6d1b;border-radius:6px;padding:5px 12px}
+.pdot{width:9px;height:9px;border-radius:50%;background:rgba(255,212,59,0.15);border:1.5px solid rgba(255,212,59,0.3);
+    transition:all 0.4s;cursor:pointer}
+.pdot.visited{background:#ffd43b;border-color:#ffd43b;box-shadow:0 0 6px rgba(255,212,59,0.5)}
+.pdot:hover{transform:scale(1.3)}
+.plabel{font-family:'Press Start 2P',cursive;font-size:7px;color:rgba(255,212,59,0.6);margin-left:4px}
+
+.hint{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:100;font-family:'Press Start 2P',cursive;
+    font-size:7px;color:rgba(255,255,255,0.5);animation:hp 3s ease-in-out infinite;pointer-events:none}
+@keyframes hp{0%,100%{opacity:0.3}50%{opacity:0.7}}
+.controls{position:fixed;bottom:34px;left:50%;transform:translateX(-50%);z-index:100;font-size:9px;color:rgba(255,255,255,0.3);pointer-events:none}
+
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(6px);
+    z-index:200;display:none;align-items:center;justify-content:center}
+.modal-overlay.active{display:flex}
+.modal{background:linear-gradient(145deg,#2a1f0a,#3d2f15);border:3px solid #8a6d1b;border-radius:4px;
+    padding:30px;max-width:540px;width:92%;max-height:80vh;overflow-y:auto;position:relative;
+    animation:mIn 0.3s ease-out;box-shadow:0 0 0 1px #ffd43b,0 8px 40px rgba(0,0,0,0.6)}
+@keyframes mIn{from{transform:scale(0.95);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-close{position:absolute;top:10px;right:12px;background:none;border:2px solid #8a6d1b;
+    color:#ffd43b;font-size:10px;cursor:pointer;font-family:'Press Start 2P',cursive;width:28px;height:28px;border-radius:4px;
+    display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+.modal-close:hover{background:rgba(255,212,59,0.15)}
+.modal-icon{font-size:36px;margin-bottom:10px}
+.modal h2{font-family:'Press Start 2P',cursive;font-size:11px;color:#ffd43b;margin-bottom:16px}
+.modal h3{font-size:14px;font-weight:800;color:#f0e6d0;margin-top:16px;margin-bottom:3px}
+.modal .jaar{font-size:11px;color:#ffd43b;font-weight:700;margin-bottom:5px}
+.modal p,.modal li{font-size:12px;color:#c4b08a;line-height:1.7}
+.modal ul{margin-left:16px;margin-top:5px}
+.modal li{margin-bottom:3px}
+.modal li::marker{color:#ffd43b}
+.modal-divider{height:1px;background:linear-gradient(90deg,transparent,#8a6d1b,transparent);margin:14px 0}
+.skill-tag{display:inline-block;background:rgba(255,212,59,0.1);border:1px solid rgba(255,212,59,0.3);color:#ffd43b;
+    padding:4px 10px;border-radius:3px;font-size:10px;font-weight:600;margin:2px;font-family:'Press Start 2P',cursive}
+.contact-link{color:#ffd43b;text-decoration:none;border-bottom:1px solid #8a6d1b}
+.photo-container{width:80px;height:80px;border-radius:4px;overflow:hidden;border:3px solid #8a6d1b;margin-bottom:14px}
+.photo-container img{width:100%;height:100%;object-fit:cover;object-position:center top}
+.modal::-webkit-scrollbar{width:5px}
+.modal::-webkit-scrollbar-track{background:transparent}
+.modal::-webkit-scrollbar-thumb{background:#8a6d1b;border-radius:2px}
+
+.achievement{position:fixed;top:-70px;left:50%;transform:translateX(-50%);z-index:300;
+    background:rgba(30,20,10,0.9);border:2px solid #ffd43b;border-radius:4px;
+    padding:10px 20px;display:flex;align-items:center;gap:10px;
+    transition:top 0.5s cubic-bezier(0.34,1.56,0.64,1);white-space:nowrap}
+.achievement.show{top:95px}
+.achievement-icon{font-size:20px}
+.achievement-text{font-family:'Press Start 2P',cursive;font-size:7px;color:#ffd43b}
+.achievement-sub{font-size:9px;color:#c4b08a;margin-top:2px}
+
+.intro{position:fixed;top:0;left:0;right:0;bottom:0;z-index:500;
+    background:linear-gradient(180deg,#2a5a1a 0%,#4a8035 50%,#3a6a28 100%);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.6s,visibility 0.6s}
+.intro.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.intro-photo{width:100px;height:100px;border-radius:4px;overflow:hidden;border:3px solid #ffd43b;margin-bottom:24px;
+    box-shadow:0 4px 20px rgba(0,0,0,0.4);animation:iF 3s ease-in-out infinite}
+@keyframes iF{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.intro-photo img{width:100%;height:100%;object-fit:cover;object-position:center top}
+.intro h1{font-family:'Press Start 2P',cursive;font-size:20px;color:#ffd43b;text-shadow:0 3px 0 #8a6d1b;margin-bottom:8px}
+.intro .intro-sub{color:rgba(255,255,255,0.6);font-family:'Press Start 2P',cursive;font-size:8px;letter-spacing:2px;margin-bottom:40px}
+.intro-btn{background:#ffd43b;color:#2a1f0a;border:none;font-family:'Press Start 2P',cursive;font-size:10px;padding:14px 32px;
+    border-radius:4px;cursor:pointer;transition:all 0.2s;box-shadow:0 4px 0 #8a6d1b}
+.intro-btn:hover{transform:translateY(-2px);box-shadow:0 6px 0 #8a6d1b}
+.intro-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #8a6d1b}
+
+.complete-banner{position:fixed;bottom:60px;left:50%;transform:translateX(-50%);z-index:150;
+    background:rgba(30,20,10,0.9);border:2px solid #ffd43b;border-radius:4px;
+    padding:12px 24px;text-align:center;display:none}
+.complete-banner.show{display:block;animation:mIn 0.5s ease-out}
+.complete-banner h3{font-family:'Press Start 2P',cursive;font-size:8px;color:#ffd43b;margin-bottom:4px}
+.complete-banner p{font-size:11px;color:#c4b08a}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="intro" id="intro">
+    <div class="intro-photo"><img src="1684406025859.jpg" alt="Arne Focke"></div>
+    <h1>ARNE FOCKE</h1>
+    <div class="intro-sub">Fullstack Developer</div>
+    <button class="intro-btn" id="introBtn">▶ VERKEN HET DORP</button>
+</div>
+
+<div class="header" id="header" style="opacity:0;transition:opacity 0.6s"><h1>ARNE FOCKE</h1><div class="sub">Klik op een gebouw om mijn CV te ontdekken</div></div>
+<div class="progress" id="progress" style="opacity:0;transition:opacity 0.6s"><div class="plabel" id="plabel">0/10</div></div>
+<div class="hint" id="hintEl" style="opacity:0;transition:opacity 0.6s 0.8s">Klik op de gebouwen</div>
+<div class="controls" id="ctrlEl" style="opacity:0;transition:opacity 0.6s 0.8s">SCROLL = zoom · SLEEP = verschuif</div>
+
+<div class="modal-overlay" id="modalOverlay"><div class="modal" id="modal"><button class="modal-close" id="modalClose">X</button><div id="modalContent"></div></div></div>
+<div class="achievement" id="achievement"><div class="achievement-icon" id="achieveIcon"></div><div><div class="achievement-text" id="achieveText"></div><div class="achievement-sub" id="achieveSub"></div></div></div>
+<div class="complete-banner" id="completeBanner"><h3>★ DORP VERKEND ★</h3><p>Bedankt!</p></div>
+
+<script>
+const C=document.getElementById('c'),X=C.getContext('2d');
+let W,H;function resize(){W=C.width=innerWidth;H=C.height=innerHeight}resize();addEventListener('resize',resize);
+
+let AC=null;
+function initAudio(){try{AC=new(window.AudioContext||window.webkitAudioContext)}catch(e){}}
+function snd(f,d,v,t){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.value=f;g.gain.value=v||.03;g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
+function sndOpen(){snd(523,.07,.04);setTimeout(()=>snd(659,.09,.04),50)}
+function sndClose(){snd(440,.05,.02)}
+function sndAchieve(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.12,.04),i*60))}
+
+let seed=42;function rng(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+
+// Camera (top-down)
+let camX=0,camY=0,camZoom=2.2,targetZoom=2.2;
+let dragging=false,dragSX=0,dragSY=0,dragCX=0,dragCY=0;
+
+// World-space to screen
+function w2s(wx,wy){return{x:wx*camZoom+W/2+camX,y:wy*camZoom+H/2+camY}}
+
+// ── Town layout ──
+// Buildings arranged around a central square
+const stops=[
+    {id:'profiel',icon:'👤',label:'Profiel',wx:0,wy:-20,w:36,h:30,roof:'#8b5e3c',walls:'#d4b483',roofType:'gable',
+     content:`<div class="modal-icon">👤</div><h2>Profiel</h2><div class="photo-container"><img src="1684406025859.jpg" alt="Arne Focke"></div><p>Gedreven fullstack developer met 3 jaar professionele ervaring — van functionele analyse tot implementatie op locatie bij klanten. Gespecialiseerd in C#/.NET en moderne frontend frameworks.</p><div class="modal-divider"></div><p>7 jaar retail- en salesmanagement voor sterke communicatie en resultaatgerichte aanpak.</p>`},
+    {id:'school',icon:'🏫',label:'H.M. College',year:'2005–2011',wx:-95,wy:-100,w:42,h:34,roof:'#7a3b3b',walls:'#c9a87c',roofType:'gable',
+     content:`<div class="modal-icon">🏫</div><h2>H.M. College</h2><div class="jaar">2005 — 2011</div><p>ASO Economie Moderne Talen. Brede opleiding met focus op economie en moderne talen.</p>`},
+    {id:'media',icon:'📱',label:'MediaCenter',year:'2014–2017',wx:90,wy:-95,w:34,h:28,roof:'#6b4c8a',walls:'#d4b483',roofType:'gable',
+     content:`<div class="modal-icon">📱</div><h2>MediaCenter</h2><h3>Shop Manager — Proximus</h3><div class="jaar">2014 — 2017</div><ul><li>Aansturen verkoopteam</li><li>Dagelijkse winkeloperaties</li><li>Klantadvies telecom</li><li>Verkoopdoelstellingen & KPI's</li></ul>`},
+    {id:'syntra',icon:'💻',label:'Syntra',year:'2016',wx:-110,wy:15,w:28,h:24,roof:'#8a6b2a',walls:'#c9a87c',roofType:'gable',
+     content:`<div class="modal-icon">💻</div><h2>Syntra Asse</h2><div class="jaar">2016</div><p>Opleiding Webmaster. Eerste stappen in webdevelopment: HTML, CSS en de fundamenten.</p>`},
+    {id:'mac',icon:'🍎',label:'Macsimum',year:'2017–2019',wx:105,wy:20,w:30,h:26,roof:'#5a5a6a',walls:'#d0c4ae',roofType:'gable',
+     content:`<div class="modal-icon">🍎</div><h2>Macsimum</h2><h3>Shop Manager — Apple</h3><div class="jaar">2017 — 2019</div><ul><li>Premium retailomgeving</li><li>Technisch advies Apple</li><li>Personeelsplanning</li><li>After-sales service</li></ul>`},
+    {id:'vetho',icon:'🔧',label:'Vethotools',year:'2019–2021',wx:-80,wy:95,w:32,h:28,roof:'#6d5a3a',walls:'#c4a870',roofType:'gable',
+     content:`<div class="modal-icon">🔧</div><h2>Vethotools</h2><h3>Regionaal Manager</h3><div class="jaar">2019 — 2021</div><ul><li>Italiaans merk in België</li><li>Prospectie & klantbezoeken</li><li>Technische demo's</li><li>Verkoopcontracten</li></ul>`},
+    {id:'hogent',icon:'🎓',label:'HoGent',year:'2021–2023',wx:80,wy:100,w:40,h:32,roof:'#2a5a8a',walls:'#c9b8a0',roofType:'gable',
+     content:`<div class="modal-icon">🎓</div><h2>HoGent</h2><h3>Graduaat Programmeren</h3><div class="jaar">2021 — 2023</div><p>C#, databases, web development, software architectuur en agile.</p>`},
+    {id:'kresoft',icon:'🏢',label:'Kresoft',year:'2023–2026',wx:0,wy:110,w:46,h:36,roof:'#2a6a3a',walls:'#d4b483',roofType:'gable',
+     content:`<div class="modal-icon">🏢</div><h2>Kresoft Systems</h2><h3>i-Theses Group</h3><div class="jaar">2023 — 2026</div><p>Fullstack Developer</p><ul><li>Functionele & technische analyse</li><li>Fullstack ontwikkeling</li><li>Database & API-integraties</li><li>Implementatie op werksites</li><li>Agile/Scrum</li></ul>`},
+    {id:'skills',icon:'⚡',label:'Skills',wx:-145,wy:-55,w:20,h:20,roof:'#6d5a3a',walls:'#b8a070',roofType:'windmill',
+     content:`<div class="modal-icon">⚡</div><h2>Skills</h2><div><span class="skill-tag">C#</span><span class="skill-tag">ASP.NET</span><span class="skill-tag">LINQ</span><span class="skill-tag">Angular</span><span class="skill-tag">React</span><span class="skill-tag">TypeScript</span><span class="skill-tag">Next.js</span><span class="skill-tag">MSSQL</span><span class="skill-tag">Dapper</span><span class="skill-tag">MediatR</span><span class="skill-tag">CQRS</span><span class="skill-tag">SOLID</span><span class="skill-tag">xUnit</span><span class="skill-tag">Jest</span><span class="skill-tag">REST</span><span class="skill-tag">gRPC</span><span class="skill-tag">Git</span><span class="skill-tag">Azure</span><span class="skill-tag">Scrum</span></div>`},
+    {id:'contact',icon:'📬',label:'Contact',wx:140,wy:-50,w:26,h:22,roof:'#8a3a3a',walls:'#c9a87c',roofType:'gable',
+     content:`<div class="modal-icon">📬</div><h2>Contact</h2><p>📞 0498/34.73.94</p><p>✉️ <a class="contact-link" href="mailto:Arne.focke@gmail.com">Arne.focke@gmail.com</a></p><div class="modal-divider"></div><h3>Talen</h3><ul><li>🇧🇪 Nederlands — moedertaal</li><li>🇬🇧 Engels — zeer goed</li><li>🇫🇷 Frans — goed</li><li>🇩🇪 Duits — basis</li></ul>`}
+];
+
+// Paths connecting buildings — village ring road + spurs
+const paths=[];
+// Each path: start, end, control-point offset (for bezier curve)
+function addPath(ax,ay,bx,by,cx,cy){
+    // cx,cy = control point offset from midpoint (for curve)
+    const mx=(ax+bx)/2+(cx||0), my=(ay+by)/2+(cy||0);
+    paths.push({x1:ax,y1:ay,x2:bx,y2:by,cx:mx,cy:my});
+}
+// Main ring road connecting outer buildings (clockwise from top-left)
+addPath(-95,-100,90,-95,0,20);        // school → media (top arc)
+addPath(90,-95,140,-50,20,-10);       // media → contact
+addPath(140,-50,105,20,15,10);        // contact → macsimum
+addPath(105,20,80,100,20,5);          // macsimum → hogent
+addPath(80,100,0,110,-10,12);         // hogent → kresoft
+addPath(0,110,-80,95,10,12);          // kresoft → vetho
+addPath(-80,95,-110,15,-18,8);        // vetho → syntra
+addPath(-110,15,-145,-55,-15,-5);     // syntra → skills
+addPath(-145,-55,-95,-100,-12,10);    // skills → school
+// Spurs to center (profiel + fountain)
+addPath(0,-20,0,25,8,0);             // profiel → fountain (tiny wobble)
+addPath(-95,-100,0,-20,15,10);       // school → profiel
+addPath(90,-95,0,-20,-12,8);         // media → profiel
+
+// Trees
+const trees=[];
+const treeZones=[[-180,-140,30],[-170,80,25],[160,80,25],[170,-110,20],[-50,-160,30],[50,-155,25],
+    [-170,-10,15],[165,60,15],[-30,160,25],[40,155,20],[-160,130,20],[155,135,18],
+    [-140,155,15],[140,150,15],[0,-155,20],[-200,0,20],[190,0,18],[-180,60,15],[175,-30,15]];
+treeZones.forEach(([tx,ty,count])=>{
+    for(let i=0;i<count;i++){
+        const a=rng()*Math.PI*2,d=rng()*35;
+        const x=tx+Math.cos(a)*d,y=ty+Math.sin(a)*d;
+        let ok=true;stops.forEach(s=>{if(Math.hypot(x-s.wx,y-s.wy)<30)ok=false});
+        if(ok)trees.push({x,y,sz:3+rng()*4,hue:90+rng()*40,bright:28+rng()*12});
+    }
+});
+
+// Bushes
+const bushes=[];
+stops.forEach(s=>{for(let i=0;i<4;i++){const a=rng()*Math.PI*2,d=s.w/2+4+rng()*8;bushes.push({x:s.wx+Math.cos(a)*d,y:s.wy+Math.sin(a)*d,sz:2+rng()*2.5,hue:95+rng()*30})}});
+
+// Flowers
+const flowers=[];
+for(let i=0;i<80;i++){const x=-180+rng()*360,y=-170+rng()*350;let ok=true;stops.forEach(s=>{if(Math.hypot(x-s.wx,y-s.wy)<25)ok=false});
+    if(ok)flowers.push({x,y,c:['#ff6b6b','#ffd43b','#cc5de8','#fff','#ff8787','#ffaa55'][rng()*6|0],sz:1+rng()*1.2})}
+
+// Farm fields (top-right area)
+const farmRows=[];
+for(let fy=0;fy<12;fy++)for(let fx=0;fx<8;fx++){farmRows.push({x:125+fx*6,y:-165+fy*7})}
+
+// Water (left edge — pond)
+const pondCx=-165,pondCy=35,pondR=30;
+
+// Fence posts along farm
+const fencePosts=[];
+for(let i=0;i<13;i++)fencePosts.push({x:120,y:-170+i*7});
+for(let i=0;i<9;i++)fencePosts.push({x:120+i*6,y:-170});
+for(let i=0;i<9;i++)fencePosts.push({x:120+i*6,y:-170+12*7});
+
+// State
+const visited=new Set();let hoverIdx=-1,started=false,time=0;
+
+// Progress
+const progressEl=document.getElementById('progress'),plabel=document.getElementById('plabel');
+stops.forEach((s,i)=>{const d=document.createElement('div');d.className='pdot';d.id='pd-'+s.id;d.title=s.label;d.addEventListener('click',()=>{if(!AC)initAudio();openModal(i)});progressEl.insertBefore(d,plabel)});
+function updateProgress(){plabel.textContent=`${visited.size}/${stops.length}`;stops.forEach(s=>{if(visited.has(s.id))document.getElementById('pd-'+s.id).classList.add('visited')});if(visited.size===stops.length)document.getElementById('completeBanner').classList.add('show')}
+
+let achT;function showAch(icon,t,sub){clearTimeout(achT);const a=document.getElementById('achievement');document.getElementById('achieveIcon').textContent=icon;document.getElementById('achieveText').textContent=t;document.getElementById('achieveSub').textContent=sub;a.classList.add('show');sndAchieve();achT=setTimeout(()=>a.classList.remove('show'),2500)}
+
+const overlay=document.getElementById('modalOverlay'),mc=document.getElementById('modalContent');
+document.getElementById('modalClose').addEventListener('click',()=>{overlay.classList.remove('active');sndClose()});
+overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.classList.remove('active');sndClose()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){overlay.classList.remove('active');sndClose()}});
+function openModal(i){mc.innerHTML=stops[i].content;overlay.classList.add('active');sndOpen();if(!visited.has(stops[i].id)){visited.add(stops[i].id);updateProgress();showAch(stops[i].icon,stops[i].label+' ONTDEKT!',visited.size+'/'+stops.length+' verkend')}}
+
+const introEl=document.getElementById('intro');
+function startExp(){if(started)return;started=true;initAudio();introEl.classList.add('hidden');sndOpen();['header','progress','hintEl','ctrlEl'].forEach(id=>document.getElementById(id).style.opacity='1')}
+document.getElementById('introBtn').addEventListener('click',startExp);
+document.addEventListener('keydown',e=>{if(!started&&(e.key==='Enter'||e.key===' '))startExp()});
+
+// Input
+C.addEventListener('mousedown',e=>{dragging=true;dragSX=e.clientX;dragSY=e.clientY;dragCX=camX;dragCY=camY});
+addEventListener('mousemove',e=>{
+    if(dragging){camX=dragCX+(e.clientX-dragSX);camY=dragCY+(e.clientY-dragSY)}
+    const mx=e.clientX,my=e.clientY;hoverIdx=-1;
+    for(let i=stops.length-1;i>=0;i--){const s=stops[i],p=w2s(s.wx,s.wy);const bw=s.w*camZoom,bh=s.h*camZoom;if(mx>p.x-bw/2-5&&mx<p.x+bw/2+5&&my>p.y-bh/2-15&&my<p.y+bh/2+5){hoverIdx=i;break}}
+    C.style.cursor=hoverIdx>=0?'pointer':(dragging?'grabbing':'grab');
+});
+addEventListener('mouseup',()=>{dragging=false});
+C.addEventListener('wheel',e=>{e.preventDefault();targetZoom=Math.max(1,Math.min(5,targetZoom-e.deltaY*.003))},{passive:false});
+C.addEventListener('click',e=>{if(!started)return;if(!AC)initAudio();if(Math.abs(e.clientX-dragSX)<5&&Math.abs(e.clientY-dragSY)<5&&hoverIdx>=0)openModal(hoverIdx)});
+// Touch
+let tD=0,tZ=1;
+C.addEventListener('touchstart',e=>{if(!started){startExp();return}if(!AC)initAudio();if(e.touches.length===1){dragging=true;dragSX=e.touches[0].clientX;dragSY=e.touches[0].clientY;dragCX=camX;dragCY=camY}if(e.touches.length===2){tD=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);tZ=targetZoom}},{passive:true});
+C.addEventListener('touchmove',e=>{if(e.touches.length===1&&dragging){camX=dragCX+(e.touches[0].clientX-dragSX);camY=dragCY+(e.touches[0].clientY-dragSY)}if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);targetZoom=Math.max(1,Math.min(5,tZ*(d/tD)))}},{passive:true});
+C.addEventListener('touchend',e=>{if(e.touches.length===0){if(dragging&&Math.abs(camX-dragCX)<8&&Math.abs(camY-dragCY)<8){const mx=dragSX,my=dragSY;for(let i=stops.length-1;i>=0;i--){const s=stops[i],p=w2s(s.wx,s.wy);if(mx>p.x-s.w*camZoom/2-5&&mx<p.x+s.w*camZoom/2+5&&my>p.y-s.h*camZoom/2-15&&my<p.y+s.h*camZoom/2+5){openModal(i);break}}}dragging=false}},{passive:true});
+
+// ═══════════════════════════════
+// RENDER
+// ═══════════════════════════════
+function render(){
+    time=performance.now();
+    camZoom+=(targetZoom-camZoom)*.1;
+    const z=camZoom;
+
+    // Sky/grass bg
+    X.fillStyle='#4a8035';X.fillRect(0,0,W,H);
+
+    // Grass texture variation
+    const gs=12;
+    for(let gy=-200;gy<200;gy+=gs)for(let gx=-200;gx<200;gx+=gs){
+        const p=w2s(gx,gy);
+        if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)continue;
+        const v=((gx*7+gy*13)%5)*2;
+        X.fillStyle=`rgb(${68+v},${120+v},${48+v})`;
+        X.fillRect(p.x,p.y,gs*z+1,gs*z+1);
+    }
+
+    // Pond / water
+    const pp=w2s(pondCx,pondCy);
+    const pr=pondR*z;
+    const wg=X.createRadialGradient(pp.x,pp.y,0,pp.x,pp.y,pr);
+    wg.addColorStop(0,'#3a7abd');wg.addColorStop(0.7,'#4a8acd');wg.addColorStop(1,'#5a9a5a');
+    X.fillStyle=wg;X.beginPath();X.ellipse(pp.x,pp.y,pr*1.2,pr,0,0,Math.PI*2);X.fill();
+    // Water shimmer
+    for(let i=0;i<6;i++){
+        const wx=pondCx-15+i*6+Math.sin(time/800+i)*3,wy=pondCy-5+Math.sin(time/600+i*2)*4;
+        const wp=w2s(wx,wy);
+        X.fillStyle='rgba(255,255,255,0.15)';X.fillRect(wp.x,wp.y,4*z,1.5*z);
+    }
+    // Pond edge
+    X.strokeStyle='#3a7050';X.lineWidth=2*z;X.beginPath();X.ellipse(pp.x,pp.y,pr*1.2,pr,0,0,Math.PI*2);X.stroke();
+
+    // Farm fields
+    X.fillStyle='#8a7040';
+    const f1=w2s(120,-170),f2=w2s(172,-170+12*7);
+    X.fillRect(f1.x,f1.y,52*z,84*z);
+    // Crop rows
+    farmRows.forEach(f=>{
+        const p=w2s(f.x,f.y);
+        const growing=Math.sin(time/2000+f.x*0.5+f.y*0.3)>.2;
+        X.fillStyle=growing?'#6a9a30':'#7a6a30';
+        X.fillRect(p.x,p.y,4*z,5*z);
+    });
+
+    // Fence posts
+    fencePosts.forEach(f=>{
+        const p=w2s(f.x,f.y);
+        X.fillStyle='#8a7050';X.fillRect(p.x-1*z,p.y-2*z,2*z,5*z);
+        X.fillStyle='#a08060';X.fillRect(p.x-1.5*z,p.y-2.5*z,3*z,1.5*z);
+    });
+
+    // Dirt paths (curved)
+    X.lineCap='round';X.lineJoin='round';
+    paths.forEach(p=>{
+        const a=w2s(p.x1,p.y1),b=w2s(p.x2,p.y2),c=w2s(p.cx,p.cy);
+        X.strokeStyle='#b8a060';X.lineWidth=10*z;X.beginPath();X.moveTo(a.x,a.y);X.quadraticCurveTo(c.x,c.y,b.x,b.y);X.stroke();
+        X.strokeStyle='#c8b070';X.lineWidth=7*z;X.beginPath();X.moveTo(a.x,a.y);X.quadraticCurveTo(c.x,c.y,b.x,b.y);X.stroke();
+    });
+
+    // Central town square (dirt circle)
+    const cp=w2s(0,25);
+    X.fillStyle='#c0a860';X.beginPath();X.arc(cp.x,cp.y,22*z,0,Math.PI*2);X.fill();
+    X.fillStyle='#b09850';X.beginPath();X.arc(cp.x,cp.y,20*z,0,Math.PI*2);X.fill();
+
+    // Fountain in center
+    const fp=w2s(0,25);
+    // Base
+    X.fillStyle='#8a8a8a';X.beginPath();X.ellipse(fp.x,fp.y,10*z,7*z,0,0,Math.PI*2);X.fill();
+    X.fillStyle='#9a9a9a';X.beginPath();X.ellipse(fp.x,fp.y,8*z,5.5*z,0,0,Math.PI*2);X.fill();
+    // Water
+    X.fillStyle='#5a9ace';X.beginPath();X.ellipse(fp.x,fp.y,7*z,4.5*z,0,0,Math.PI*2);X.fill();
+    // Center pillar
+    X.fillStyle='#aaa';X.fillRect(fp.x-1.5*z,fp.y-8*z,3*z,8*z);
+    // Water spout animation
+    const spoutH=3+Math.sin(time/200)*1.5;
+    X.fillStyle='rgba(100,180,255,0.6)';
+    for(let i=0;i<4;i++){
+        const a=time/400+i*Math.PI/2,dx=Math.cos(a)*3*z,dy=Math.sin(a)*2*z;
+        X.beginPath();X.ellipse(fp.x+dx,fp.y-8*z+dy-spoutH*z,1.5*z,1*z,0,0,Math.PI*2);X.fill();
+    }
+    // Sparkle
+    X.fillStyle='rgba(255,255,255,0.5)';
+    X.beginPath();X.arc(fp.x+Math.sin(time/300)*3*z,fp.y-2*z,1*z,0,Math.PI*2);X.fill();
+
+    // Flowers on ground
+    flowers.forEach(f=>{
+        const p=w2s(f.x,f.y);
+        if(p.x<-10||p.x>W+10||p.y<-10||p.y>H+10)return;
+        X.fillStyle='#4a7530';X.fillRect(p.x,p.y,0.8*z,2*z);
+        X.fillStyle=f.c;X.beginPath();X.arc(p.x+0.4*z,p.y-0.5*z,f.sz*z,0,Math.PI*2);X.fill();
+    });
+
+    // Y-sort entities
+    const ents=[];
+    stops.forEach((s,i)=>ents.push({type:'bldg',idx:i,y:s.wy+s.h/2}));
+    trees.forEach((t,i)=>ents.push({type:'tree',idx:i,y:t.y+t.sz}));
+    bushes.forEach((b,i)=>ents.push({type:'bush',idx:i,y:b.y+b.sz}));
+    ents.sort((a,b)=>a.y-b.y);
+
+    ents.forEach(e=>{
+        if(e.type==='bldg')drawBuilding(e.idx);
+        else if(e.type==='tree')drawTree(trees[e.idx]);
+        else if(e.type==='bush')drawBush(bushes[e.idx]);
+    });
+
+    // Vignette
+    const vg=X.createRadialGradient(W/2,H/2,W*.25,W/2,H/2,W*.65);
+    vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,0.25)');
+    X.fillStyle=vg;X.fillRect(0,0,W,H);
+
+    requestAnimationFrame(render);
+}
+
+function drawBuilding(idx){
+    const s=stops[idx],z=camZoom,hover=idx===hoverIdx,vis=visited.has(s.id);
+    const p=w2s(s.wx,s.wy);
+    const bw=s.w*z,bh=s.h*z;
+    const wallH=s.h*0.45*z; // visible front wall height
+    const roofOff=wallH;     // roof shifts up to expose wall
+
+    if(s.roofType==='windmill'){drawWindmill(s,p,z,hover,vis);return}
+
+    // Shadow
+    X.fillStyle='rgba(0,0,0,0.15)';
+    X.fillRect(p.x-bw/2+3*z,p.y-bh/2+3*z-roofOff*0.3,bw,bh+wallH);
+
+    // Hover glow
+    if(hover){
+        const gg=X.createRadialGradient(p.x,p.y,0,p.x,p.y,bw*1.2);
+        gg.addColorStop(0,'rgba(255,212,59,0.15)');gg.addColorStop(1,'rgba(255,212,59,0)');
+        X.fillStyle=gg;X.fillRect(p.x-bw*1.5,p.y-bh*1.5,bw*3,bh*3);
+    }
+
+    // ── FRONT WALL (visible below roof) ──
+    const wallTop=p.y+bh/2-roofOff; // where roof ends, wall starts showing
+    const wallBot=wallTop+wallH;     // bottom of visible wall
+
+    // Main front wall face
+    const wallCol=hover?lighten(s.walls,12):s.walls;
+    X.fillStyle=wallCol;
+    X.fillRect(p.x-bw/2,wallTop,bw,wallH);
+    // Slightly darker for depth
+    X.fillStyle='rgba(0,0,0,0.06)';
+    X.fillRect(p.x-bw/2,wallTop,bw,wallH);
+    // Wall outline
+    X.strokeStyle='rgba(0,0,0,0.2)';X.lineWidth=1;
+    X.strokeRect(p.x-bw/2,wallTop,bw,wallH);
+
+    // Side wall sliver (left) — darker
+    X.fillStyle=hover?lighten(s.walls,0):darkenC(s.walls,25);
+    X.fillRect(p.x-bw/2-3*z,wallTop,3*z,wallH);
+    X.strokeStyle='rgba(0,0,0,0.15)';X.strokeRect(p.x-bw/2-3*z,wallTop,3*z,wallH);
+
+    // Windows on front wall
+    const wc=Math.max(1,Math.floor(s.w/14));
+    for(let c=0;c<wc;c++){
+        const wx=p.x-bw/2+(c+0.5)*bw/wc;
+        const wy=wallTop+wallH*0.35;
+        const ww=4*z,wh=4*z;
+        const lit=Math.sin(time/2000+c*3+s.wx)>-0.2;
+        X.fillStyle=lit?'rgba(255,210,100,0.7)':'rgba(60,80,100,0.4)';
+        X.fillRect(wx-ww/2,wy-wh/2,ww,wh);
+        X.strokeStyle='rgba(80,60,40,0.5)';X.lineWidth=0.5*z;X.strokeRect(wx-ww/2,wy-wh/2,ww,wh);
+        X.beginPath();X.moveTo(wx,wy-wh/2);X.lineTo(wx,wy+wh/2);X.moveTo(wx-ww/2,wy);X.lineTo(wx+ww/2,wy);X.stroke();
+    }
+
+    // Door on front wall
+    X.fillStyle='#5a3a1a';
+    const dw=5*z,dh=Math.min(7*z,wallH*0.8);
+    X.fillRect(p.x-dw/2,wallBot-dh,dw,dh);
+    // Door frame
+    X.strokeStyle='rgba(0,0,0,0.3)';X.lineWidth=0.5*z;X.strokeRect(p.x-dw/2,wallBot-dh,dw,dh);
+    // Doorknob
+    X.fillStyle='#ffd43b';X.beginPath();X.arc(p.x+dw/4,wallBot-dh/2,0.8*z,0,Math.PI*2);X.fill();
+
+    // ── ROOF (shifted up to expose wall) ──
+    const rw=bw+6*z,rh=bh+4*z;
+    const roofY=p.y-bh/2-roofOff-3*z; // roof is shifted up
+
+    X.fillStyle=hover?lighten(s.roof,10):s.roof;
+    X.fillRect(p.x-rw/2,roofY,rw,rh);
+
+    // Roof bottom edge (darker strip = eaves shadow on wall)
+    X.fillStyle='rgba(0,0,0,0.12)';
+    X.fillRect(p.x-rw/2,roofY+rh-2*z,rw,2*z);
+
+    // Roof outline
+    X.strokeStyle='rgba(0,0,0,0.25)';X.lineWidth=1;X.strokeRect(p.x-rw/2,roofY,rw,rh);
+
+    // Ridge line
+    const ridgeY=roofY+rh*0.45;
+    X.strokeStyle='rgba(255,255,255,0.12)';X.lineWidth=2*z;
+    X.beginPath();X.moveTo(p.x-rw/2+2*z,ridgeY);X.lineTo(p.x+rw/2-2*z,ridgeY);X.stroke();
+
+    // Roof tile stripes
+    X.strokeStyle='rgba(0,0,0,0.05)';X.lineWidth=1;
+    for(let i=1;i<5;i++){
+        const ry=roofY+i*(rh/5);
+        X.beginPath();X.moveTo(p.x-rw/2,ry);X.lineTo(p.x+rw/2,ry);X.stroke();
+    }
+
+    // Chimney
+    if(idx%3===0||idx===7){
+        const chX=p.x+bw/4, chY=roofY-1*z;
+        X.fillStyle='#7a6050';X.fillRect(chX,chY,4*z,6*z);
+        X.fillStyle='#6a5040';X.fillRect(chX-0.5*z,chY-1*z,5*z,2*z);
+        // Smoke
+        for(let i=0;i<3;i++){
+            const sx=chX+2*z+Math.sin(time/500+i*2)*2*z;
+            const sy=chY-3*z-i*4*z;
+            X.fillStyle=`rgba(200,200,200,${0.2-i*0.06})`;
+            X.beginPath();X.arc(sx,sy,(2+i)*z,0,Math.PI*2);X.fill();
+        }
+    }
+
+    // Visited check
+    if(vis){
+        X.fillStyle='rgba(0,0,0,0.4)';X.beginPath();X.arc(p.x+rw/2-4*z,roofY+3*z,5*z,0,Math.PI*2);X.fill();
+        X.font=`bold ${8*z}px Inter`;X.textAlign='center';X.textBaseline='middle';
+        X.fillStyle='#ffd43b';X.fillText('✓',p.x+rw/2-4*z,roofY+3*z);
+    }
+
+    // Icon floating above
+    X.font=`${12*z}px serif`;X.textAlign='center';X.textBaseline='middle';
+    X.fillText(s.icon,p.x,roofY-6*z);
+
+    // Label below building
+    const lbl=s.label+(s.year?' ('+s.year+')':'');
+    X.font=`bold ${Math.max(5,5*z)}px 'Press Start 2P',cursive`;
+    const tw=X.measureText(lbl).width;
+    X.fillStyle='rgba(0,0,0,0.55)';
+    X.fillRect(p.x-tw/2-3*z,wallBot+3*z,tw+6*z,8*z);
+    X.fillStyle=hover?'#ffd43b':'#fff';X.textBaseline='top';
+    X.fillText(lbl,p.x,wallBot+4*z);
+    X.textAlign='left';X.textBaseline='alphabetic';
+}
+
+function drawWindmill(s,p,z,hover,vis){
+    const bw=s.w*z,bh=s.h*z;
+
+    // Shadow
+    X.fillStyle='rgba(0,0,0,0.12)';X.beginPath();X.arc(p.x+2*z,p.y+2*z,bw*0.7,0,Math.PI*2);X.fill();
+
+    // Hover glow
+    if(hover){const gg=X.createRadialGradient(p.x,p.y,0,p.x,p.y,bw*1.5);gg.addColorStop(0,'rgba(255,212,59,0.15)');gg.addColorStop(1,'rgba(255,212,59,0)');X.fillStyle=gg;X.fillRect(p.x-bw*2,p.y-bh*2,bw*4,bh*4)}
+
+    // Base (circle)
+    X.fillStyle=hover?lighten(s.walls,15):s.walls;
+    X.beginPath();X.arc(p.x,p.y,bw*0.6,0,Math.PI*2);X.fill();
+    X.strokeStyle='rgba(0,0,0,0.2)';X.lineWidth=1;X.beginPath();X.arc(p.x,p.y,bw*0.6,0,Math.PI*2);X.stroke();
+
+    // Roof circle
+    X.fillStyle=s.roof;X.beginPath();X.arc(p.x,p.y,bw*0.5,0,Math.PI*2);X.fill();
+
+    // Blades (rotating!)
+    const bladeLen=22*z;
+    const rot=time/1200;
+    X.save();X.translate(p.x,p.y);X.rotate(rot);
+    X.fillStyle='#c4a870';X.strokeStyle='rgba(0,0,0,0.2)';X.lineWidth=1;
+    for(let i=0;i<4;i++){
+        X.save();X.rotate(i*Math.PI/2);
+        X.beginPath();X.moveTo(-2*z,0);X.lineTo(-1.5*z,-bladeLen);X.lineTo(3*z,-bladeLen);X.lineTo(2*z,0);X.closePath();
+        X.fill();X.stroke();
+        // Blade detail
+        X.fillStyle='rgba(0,0,0,0.06)';X.fillRect(-0.5*z,-bladeLen,2*z,bladeLen);
+        X.fillStyle='#c4a870';
+        X.restore();
+    }
+    // Center
+    X.beginPath();X.arc(0,0,3*z,0,Math.PI*2);X.fillStyle='#8a7050';X.fill();
+    X.restore();
+
+    // Visited check
+    if(vis){X.fillStyle='rgba(0,0,0,0.4)';X.beginPath();X.arc(p.x+bw*0.5,p.y-bh*0.5,5*z,0,Math.PI*2);X.fill();X.font=`bold ${8*z}px Inter`;X.textAlign='center';X.textBaseline='middle';X.fillStyle='#ffd43b';X.fillText('✓',p.x+bw*0.5,p.y-bh*0.5)}
+
+    X.font=`${12*z}px serif`;X.textAlign='center';X.textBaseline='middle';X.fillText(s.icon,p.x,p.y-bw*0.6-6*z);
+    X.font=`bold ${Math.max(5,5*z)}px 'Press Start 2P',cursive`;
+    const tw=X.measureText(s.label).width;
+    X.fillStyle='rgba(0,0,0,0.55)';X.fillRect(p.x-tw/2-3*z,p.y+bw*0.6+3*z,tw+6*z,8*z);
+    X.fillStyle=hover?'#ffd43b':'#fff';X.textBaseline='top';X.fillText(s.label,p.x,p.y+bw*0.6+4*z);
+    X.textAlign='left';X.textBaseline='alphabetic';
+}
+
+function drawTree(t){
+    const z=camZoom,p=w2s(t.x,t.y);
+    if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)return;
+    // Shadow
+    X.fillStyle='rgba(0,0,0,0.1)';X.beginPath();X.ellipse(p.x+1.5*z,p.y+t.sz*z*0.5+1*z,t.sz*z*1.1,t.sz*z*0.5,0,0,Math.PI*2);X.fill();
+    // Trunk
+    X.fillStyle='#5a4030';X.fillRect(p.x-1*z,p.y-1*z,2*z,3*z);
+    // Canopy
+    X.fillStyle=`hsl(${t.hue},45%,${t.bright}%)`;
+    X.beginPath();X.arc(p.x,p.y-t.sz*z*0.3,t.sz*z,0,Math.PI*2);X.fill();
+    // Darker edge
+    X.fillStyle=`hsl(${t.hue},40%,${t.bright-8}%)`;
+    X.beginPath();X.arc(p.x+1*z,p.y-t.sz*z*0.15,t.sz*z*0.8,0,Math.PI*2);X.fill();
+    // Highlight
+    X.fillStyle=`hsla(${t.hue},50%,${t.bright+12}%,0.4)`;
+    X.beginPath();X.arc(p.x-1.5*z,p.y-t.sz*z*0.55,t.sz*z*0.45,0,Math.PI*2);X.fill();
+}
+
+function drawBush(b){
+    const z=camZoom,p=w2s(b.x,b.y);
+    if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)return;
+    X.fillStyle=`hsl(${b.hue},45%,30%)`;
+    X.beginPath();X.ellipse(p.x,p.y,b.sz*z,b.sz*z*0.65,0,0,Math.PI*2);X.fill();
+    X.fillStyle=`hsl(${b.hue},50%,38%)`;
+    X.beginPath();X.ellipse(p.x-1*z,p.y-0.5*z,b.sz*z*0.7,b.sz*z*0.45,0,0,Math.PI*2);X.fill();
+}
+
+function lighten(hex,amt){
+    const n=parseInt(hex.slice(1),16);
+    let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+    r=Math.min(255,r+amt);g=Math.min(255,g+amt);b=Math.min(255,b+amt);
+    return`rgb(${r},${g},${b})`;
+}
+function darkenC(hex,amt){
+    const n=parseInt(hex.slice(1),16);
+    let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+    r=Math.max(0,r-amt);g=Math.max(0,g-amt);b=Math.max(0,b-amt);
+    return`rgb(${r},${g},${b})`;
+}
+
+render();
+</script>
+</body>
+</html>
